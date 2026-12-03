@@ -64,6 +64,16 @@ const PaceData = (() => {
     const efficiency=60000/(pace*hr);
     return positive(pace)&&positive(hr)&&positive(efficiency)?efficiency:null;
   }
+  function workRepEfficiencyRange(intervals) {
+    if(intervals.length<3) return null;
+    let min=Infinity,max=-Infinity;
+    for(let i=1;i<intervals.length;i++) {
+      const value=hrEfficiency(intervals[i].pace,intervals[i].hr);
+      if(value===null) return null;
+      min=Math.min(min,value);max=Math.max(max,value);
+    }
+    return {min,max};
+  }
   function easy(a) {
     const {moving_time:seconds,average_heartrate:hr,distance}=a;
     if (!running.has(a.type) || !positive(seconds) || seconds <= 2400 || !positive(hr) || hr >= 140) return null;
@@ -214,7 +224,7 @@ const PaceData = (() => {
     const sort=rows=>rows.sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
     return {rows:sort(rows),easy_rows:sort(easy_rows),race_rows:sort(race_rows),warnings,start:oldest,end:newest,historyStart,matched,activityCount:activities.size,coverage:[...coverage.values()].sort((a,b)=>a.from.localeCompare(b.from)),fetched:new Date().toISOString()};
   }
-  return {listWork,indoor,classify,summarize,easy,race,request,load,dateWindows,hrEfficiency};
+  return {listWork,indoor,classify,summarize,easy,race,request,load,dateWindows,hrEfficiency,workRepEfficiencyRange};
 })();
 
 const PaceFit = (() => {
@@ -458,11 +468,11 @@ const node=(tag,attrs={},text)=>{let n=document.createElementNS('http://www.w3.o
 const hasMetric=tab=>tab==='subt'||tab==='easy';
 const isEfficiency=()=>hasMetric(mode)&&$('metric').value==='efficiency';
 const metricFormat=v=>isEfficiency()?(Number.isFinite(v)?v.toFixed(3):'—'):fmt(v);
-const efficiencyNote='HR Efficiency = 60,000 / (mean interval pace in sec/km × mean interval HR), in metres per heartbeat; higher is better. Rep 1 is excluded and remaining reps receive equal weight. Dots = workout efficiency; lines = rolling mean of the last N eligible workouts of that type, including partial windows. Sessions with fewer than two reps or missing HR in any included rep are omitted. Race overlays and interval range bars are shown in Pace mode only. Compare similar rep lengths, recoveries and conditions; this is a descriptive metric, not training benefit or measured running economy.';
+const efficiencyNote='HR Efficiency = 60,000 / (mean interval pace in sec/km × mean interval HR), in metres per heartbeat; higher is better. Rep 1 is excluded and remaining reps receive equal weight. Dots = workout efficiency; lines = rolling mean of the last N eligible workouts of that type, including partial windows. Vertical bars show the lowest to highest individual rep efficiency after skipping rep 1. Bars need at least two retained reps and show observed spread, not a confidence interval. Sessions with fewer than two WORK reps or missing HR in any included rep are omitted. Race overlays are shown in Pace mode only. Compare similar rep lengths, recoveries and conditions; this is a descriptive metric, not training benefit or measured running economy.';
 const easyPaceNote='Pace in min/km; faster is higher. Dots = whole-run average pace. Line = mean of the latest N qualifying runs, including the current run. Early sessions use the available runs. Hover or select a dot for duration, heart rate and a workout link.';
 const easyEfficiencyNote='HR Efficiency = 60,000 / (whole-run average pace in sec/km × average heart rate), in metres per heartbeat. Higher is better. Each dot is one qualifying easy run; the line averages the latest N eligible runs (15 by default), including the current run. Runs with missing or invalid pace or heart rate are omitted. Compare runs in similar conditions.';
 $('metric').onchange=()=>{draw();$('tooltip').style.display='none';$('detail').textContent='Select a workout to inspect it.'};
-function calc(){computed=[];let n=Math.max(1,Math.min(30,Number($('window').value)||5));for(let k of kinds){let a=[...(data?.rows||[]),...(data?.easy_rows||[])].filter(r=>r.kind===k).map(r=>{if(!isEfficiency())return r;const stats=r.kind==='Easy runs'?{pace:r.pace,hr:r.hr,efficiency:PaceData.hrEfficiency(r.pace,r.hr)}:comparisonStats(r);return {...r,efficiency:stats?.efficiency,efficiencyStats:stats,pace:stats?.efficiency}}).filter(r=>!isEfficiency()||Number.isFinite(r.efficiency)&&r.efficiency>0).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));a.forEach((r,i)=>computed.push({...r,minPace:!isEfficiency()&&r.intervals.length?Math.min(...r.intervals.map(v=>v.pace)):r.pace,maxPace:!isEfficiency()&&r.intervals.length?Math.max(...r.intervals.map(v=>v.pace)):r.pace,rollingCount:Math.min(i+1,n),rolling:a.slice(Math.max(0,i-n+1),i+1).reduce((s,x)=>s+x.pace,0)/Math.min(i+1,n)}))}computed.sort((a,b)=>a.date.localeCompare(b.date))}
+function calc(){computed=[];let n=Math.max(1,Math.min(30,Number($('window').value)||5));for(let k of kinds){let a=[...(data?.rows||[]),...(data?.easy_rows||[])].filter(r=>r.kind===k).map(r=>{if(!isEfficiency())return r;const stats=r.kind==='Easy runs'?{pace:r.pace,hr:r.hr,efficiency:PaceData.hrEfficiency(r.pace,r.hr)}:comparisonStats(r);const efficiencyRange=r.kind==='Easy runs'||!stats?.efficiency?null:PaceData.workRepEfficiencyRange(r.intervals);return {...r,efficiency:stats?.efficiency,efficiencyStats:stats,efficiencyRange,pace:stats?.efficiency}}).filter(r=>!isEfficiency()||Number.isFinite(r.efficiency)&&r.efficiency>0).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));a.forEach((r,i)=>computed.push({...r,minPace:r.efficiencyRange?.min??(!isEfficiency()&&r.intervals.length?Math.min(...r.intervals.map(v=>v.pace)):r.pace),maxPace:r.efficiencyRange?.max??(!isEfficiency()&&r.intervals.length?Math.max(...r.intervals.map(v=>v.pace)):r.pace),rollingCount:Math.min(i+1,n),rolling:a.slice(Math.max(0,i-n+1),i+1).reduce((s,x)=>s+x.pace,0)/Math.min(i+1,n)}))}computed.sort((a,b)=>a.date.localeCompare(b.date))}
 function visible(){if(mode==='race')return (data?.race_rows||[]).filter(r=>r.date.slice(0,10)>=$('start').value&&r.date.slice(0,10)<=$('end').value&&$('kind'+kinds.indexOf(r.kind)).checked);return computed.filter(r=>(mode==='easy'?r.kind==='Easy runs':r.kind!=='Easy runs')&&r.date.slice(0,10)>=$('start').value&&r.date.slice(0,10)<=$('end').value&&$('kind'+kinds.indexOf(r.kind)).checked)}
 function racePace(r){return r.seconds/(r.race_distance/1000)}
 function raceMarker(kind,cx,cy,size=9){let points;if(kind==='5k'){points=Array.from({length:10},(_,i)=>{let angle=-Math.PI/2+i*Math.PI/5,r=i%2?size*.43:size;return [cx+r*Math.cos(angle),cy+r*Math.sin(angle)]})}else if(kind==='10k'){points=[[cx,cy-size],[cx+size,cy],[cx,cy+size],[cx-size,cy]]}else{points=[[cx,cy-size],[cx+size,cy+size*.8],[cx-size,cy+size*.8]]}return node('polygon',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#eeeeee','stroke-width':1.7,'stroke-linejoin':'round'})}
@@ -546,14 +556,15 @@ for(const [i,k] of kinds.entries()) {
   if(line.length) svg.append(node('path',{d:line.map((r,j)=>(j?'L':'M')+x(r.date)+','+y(r.rolling)).join(' '),stroke:colors[i],'stroke-width':2,fill:'none'}));
   for(const r of group) {
     const xx=x(r.date),yy=y(r.pace),y0=y(r.minPace),y1=y(r.maxPace);
-    if(r.kind!=='Easy runs'&&!isEfficiency()) svg.append(node('path',{d:'M'+xx+','+y0+'V'+y1+'M'+(xx-4)+','+y0+'H'+(xx+4)+'M'+(xx-4)+','+y1+'H'+(xx+4),stroke:colors[i],'stroke-width':1.5,opacity:.55,fill:'none','pointer-events':'none'}));
+    if(r.kind!=='Easy runs'&&(!isEfficiency()||r.efficiencyRange)) svg.append(node('path',{class:isEfficiency()?'efficiencyRange':'paceRange',d:'M'+xx+','+y0+'V'+y1+'M'+(xx-4)+','+y0+'H'+(xx+4)+'M'+(xx-4)+','+y1+'H'+(xx+4),stroke:colors[i],'stroke-width':1.5,opacity:.55,fill:'none','pointer-events':'none'}));
     svg.append(node('circle',{cx:xx,cy:yy,r:5,fill:colors[i],stroke:'#111111','stroke-width':1.5}),point(r,xx,yy,r.kind+' · '+r.date.slice(0,10)+' · '+metricFormat(r.pace)+(isEfficiency()?' m/beat':'/km')));
   }
 }
 for(const r of races){const xx=x(r.date),yy=y(racePace(r));svg.append(raceMarker(r.kind,xx,yy),point(r,xx,yy,r.kind+' · '+r.date.slice(0,10)+' · '+fmt(racePace(r))+'/km'));}
 }
 
-function efficiencyDescription(r){return `${r.kind} · ${r.date.slice(0,10)}\nHR Efficiency: ${r.efficiency.toFixed(3)} m/beat\nRolling (${r.rollingCount} workouts): ${r.rolling.toFixed(3)} m/beat\n${r.kind==='Easy runs'?`Moving time: ${(r.seconds/60).toFixed(1)} min`:`Excluding rep 1: ${r.efficiencyStats.count} reps`}\nMean pace: ${fmt(r.efficiencyStats.pace)}/km · Mean HR: ${r.efficiencyStats.hr.toFixed(1)} bpm`}
+function efficiencyDescription(r){return `${r.kind} · ${r.date.slice(0,10)}\nHR Efficiency: ${r.efficiency.toFixed(3)} m/beat${r.efficiencyRange?`
+Rep range: ${r.efficiencyRange.min.toFixed(3)}–${r.efficiencyRange.max.toFixed(3)} m/beat`:''}\nRolling (${r.rollingCount} workouts): ${r.rolling.toFixed(3)} m/beat\n${r.kind==='Easy runs'?`Moving time: ${(r.seconds/60).toFixed(1)} min`:`Excluding rep 1: ${r.efficiencyStats.count} reps`}\nMean pace: ${fmt(r.efficiencyStats.pace)}/km · Mean HR: ${r.efficiencyStats.hr.toFixed(1)} bpm`}
 let tipTimer;
 function hideTipSoon(){clearTimeout(tipTimer);tipTimer=setTimeout(()=>{$('tooltip').style.display='none'},400)}
 $('tooltip').onpointerenter=()=>clearTimeout(tipTimer);
