@@ -1,34 +1,243 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Running • Pace progression</title><style>
-:root{color-scheme:dark;--ink:#ededed;--muted:#a3a3a3;--line:#333333;--bg:#000000}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}main{max-width:1140px;margin:auto;padding:32px 24px}h1{font-size:32px;letter-spacing:-1px;margin:4px 0 8px}p{line-height:1.6}.eyebrow{letter-spacing:2px;font-size:11px;font-weight:700;color:#a3a3a3}.muted{color:var(--muted)}.toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin:22px 0}label{display:grid;gap:6px;font-size:12px;font-weight:600}input,button,select{font:inherit;border:1px solid #444444;border-radius:7px;padding:9px 11px;background:#111111;color:var(--ink)}button{cursor:pointer}button.primary{background:#397b65;color:white;border-color:#397b65}button:disabled{opacity:.5;cursor:wait}input[type=password]{width:250px;max-width:100%}input[type=number]{width:75px}#status{min-height:24px;white-space:pre-wrap}#chart{width:100%;height:430px;display:block}#plot{background:#111111;border:1px solid var(--line);border-radius:10px;padding:10px;margin:15px 0}.legend{display:flex;gap:20px;flex-wrap:wrap}.legend label{display:flex;align-items:center;font-size:14px}.legend label[hidden]{display:none}.legend span{width:12px;height:12px;border-radius:50%;display:inline-block}.legend input{accent-color:#397b65}.detail{padding:16px 0;border-top:1px solid var(--line)}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:10px 8px;text-align:left;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--muted)}a{color:#80ddbf}.scroll{overflow:auto}details{margin:20px 0}summary{cursor:pointer}#tooltip{position:fixed;display:none;pointer-events:auto;background:#202020;color:#ededed;border:1px solid #555;padding:9px 12px;border-radius:6px;font-size:13px;z-index:3;white-space:pre-line;max-width:260px}#tooltip a{color:#c4f1de;display:inline-block;padding:7px 0;text-decoration:underline}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #dc9e42;outline-offset:3px}.note{font-size:13px}#empty{text-align:center;padding:50px 20px;color:var(--muted)}@media(max-width:600px){main{padding:20px 12px}h1{font-size:26px}.toolbar{gap:10px}#chart{height:350px}label{flex:1}input{max-width:100%}}
-textarea{font:inherit;color:var(--ink);background:#111;border:1px solid #444;border-radius:7px;padding:8px;width:min(280px,100%)}
-
-[hidden]{display:none!important}
-#chart{height:auto;touch-action:pan-y pinch-zoom}
-#tapHint,.tipClose{display:none}
-#tooltip .tipClose{margin-left:8px;white-space:normal}
-.scroll{overscroll-behavior-inline:contain}
-.efficiencyDetail{white-space:pre-line}
-.priorOption{display:flex;align-items:center;margin:10px 0}
-@media(max-width:600px){
-  main{padding-inline:12px;min-width:0}
-  #plot{padding:6px 5px;margin-inline:-7px}
-  .toolbar{gap:8px}.toolbar label{min-width:0}
-  .toolbar input:not([type=number]),.toolbar select{width:100%;min-width:0}
-  .toolbar button,.toolbar input,.toolbar select{min-height:44px;font-size:16px}
-  .toolbar[role=group]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .toolbar[role=group] button{padding-inline:5px;font-size:14px}
-  .legend{gap:4px 12px}.legend label{flex:none;min-height:36px;gap:4px;font-size:13px}
-  .legend input{margin:0}.legend span{height:10px;width:10px}
-  #tapHint{display:block;margin:4px 8px 2px}
-  #tooltip{position:static;max-width:none;margin:6px 4px 0;font-size:14px;overflow-wrap:anywhere}
-  #tooltip .tipClose{display:inline-block;min-height:36px}
-  #detail input:not([type=checkbox]),textarea{font-size:16px}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SubT · Running progression</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#0b1017; --panel:#121a24; --raised:#1b2634; --line:#293646;
+  --ink:#edf4fb; --muted:#a3b3c6; --accent:#60e4bd; --amber:#ffc27d;
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
 }
-</style></head><body><main><div class="eyebrow">TRAINING / LONGITUDINAL VIEW · Browser edition</div><h1 id="heading">Sub-threshold pace progression</h1><p id="subtitle" class="muted">One dot per workout. One trend per session type. Only WORK intervals.</p><div class="toolbar" role="group" aria-label="Workout views"><button id="subtTab" class="primary" aria-pressed="true">Sub-threshold</button><button id="easyTab" aria-pressed="false">Easy runs</button><button id="raceTab" aria-pressed="false">Races</button><button id="predictTab" aria-pressed="false">Race predictor</button></div>
-<section id="connection"><div class="toolbar"><label>Athlete ID<input id="athlete" value="0" autocomplete="off"></label><label>Intervals.icu API key<input id="key" type="password" autocomplete="off" placeholder="Enter key — kept in memory only"></label><button id="sync" class="primary">Load / refresh workouts</button></div><p class="note muted">Connects directly to Intervals.icu over HTTPS. The app makes read-only requests and does not store your key or include it in exports. Offline exports contain your activity data; keep them private. Loads only the selected dates unless you opt into older history.</p><details><summary>Sync options and workout overrides</summary><label class="priorOption"><input type="checkbox" id="includePrior"> Include up to one prior year for rolling averages and race calibration</label><label>One activity ID and type per line<textarea id="overrides" placeholder="i123: subT 2k" rows="2" spellcheck="false" autocomplete="off"></textarea></label></details></section>
-<div class="toolbar"><label>From<input id="start" type="date"></label><label>Through<input id="end" type="date"></label><label id="metricControl">Display<select id="metric"><option value="pace">Pace</option><option value="efficiency">HR Efficiency</option></select></label><label>Rolling workouts<input id="window" type="number" value="5" min="1" max="30"></label><button id="demo">Show synthetic example</button><button id="csv">Export CSV</button><button id="export">Save offline HTML</button></div>
-<section id="prediction" class="detail" hidden aria-live="polite"></section><div id="status" role="status" aria-live="polite"></div><details id="syncCoverage" hidden><summary>Sync coverage by month</summary><p class="muted note">Counts for the selected dates. “Received” is the number of activities returned by Intervals.icu for that month. Chart counts are before display filters such as HR Efficiency or legend toggles.</p><div class="scroll"><table><thead><tr><th>Date range</th><th>Received</th><th>Runs</th><th>No sport data</th><th>Sub-threshold</th><th>Easy runs</th><th>Races</th></tr></thead><tbody id="coverageRows"></tbody></table></div></details><section id="chartView"><div class="legend" id="legend"></div><div id="plot"><div id="empty">Load your workouts to see the year in context.<br>No synthetic history is shown.</div><svg id="chart" role="img" aria-label="Workout mean pace and rolling mean against date" hidden></svg><p id="tapHint" class="note muted" hidden>Tap near a point to inspect it.</p><div id="tooltip" role="region" aria-label="Workout details"></div></div><p id="chartNote" class="muted note">Pace in min/km; faster is higher. Dots = arithmetic mean of interval paces. Lines = mean of the last N workouts of the same type, including that workout. The first sessions use the available 1…N workouts. Vertical bars show the fastest–slowest WORK interval pace. Select a dot or a table row to inspect its intervals. Race overlays are off by default; enable distances in the legend. Outlined race markers show recorded elapsed time divided by standard race distance, without heat correction: star = 5k, diamond = 10k, triangle = HM or marathon. Race paces do not enter workout rolling averages.</p><section id="detail" class="detail">Select a workout to inspect its intervals.</section><details><summary id="tableTitle">Workouts</summary><div class="scroll"><table><thead><tr><th>Date</th><th>Type</th><th id="quantityHeader">Work reps</th><th id="valueHeader">Mean pace</th><th id="extraHeader">Rolling pace</th><th>Inspect</th></tr></thead><tbody id="rows"></tbody></table></div></details></section><details><summary>Matching, calculation & data checks</summary><p class="note">Names are matched case-insensitively against subT 1k, subT 2k and subT 3k, on completed activities or linked planned workouts. Use an optional activity-ID override for a workout with a nonstandard name. Rep count and duration do not determine the type. All intervals marked WORK are used; review incorrect labels in Intervals.icu before refreshing. Sessions with any invalid work-interval speed are excluded and reported below.</p><p class="note">Each interval pace is 1000 / average_speed (seconds/km). Interval paces receive equal weight; workouts receive equal weight in the rolling mean. Calculations retain full precision, with rounding only for display. The date range controls which activities are fetched and displayed. Enable prior history in Sync options to include up to one earlier year in rolling averages and race calibration. The rolling mean uses all available matching sessions until N sessions exist. Change the date range and refresh to load additional dates.</p><p class="note">Easy runs: running activities with moving time strictly greater than 40 minutes and average heart rate strictly below 140 bpm. Missing HR is excluded. Pace is the whole-activity average (1000 / average speed); distance / moving time is used if speed is missing. Any qualifying run is included regardless of its name, even if it also appears in the sub-threshold tab. Easy runs use a separate 15-workout mean, with partial windows at the start. Easy-run HR Efficiency divides 60,000 by whole-run pace (sec/km) times average heart rate (bpm), giving metres per heartbeat. It uses the same qualifying runs and rolling window as the pace view. No interval range bars are shown for whole-run averages.</p><p class="note">Races use the activity race flag or a linked RACE_A/B/C event. The nearest distance among 5,000, 10,000, 21,100 and 42,200 metres is accepted only within ±5% of that target. VDOT uses the Daniels–Gilbert equations with normalized distance and elapsed time (including pauses), not moving time. Time is not rescaled for GPS distance. This estimates race performance, not measured VO₂max; recording warm-up or cool-down in the same activity can distort it. Missing elapsed time or out-of-range distances are excluded and reported. No race rolling average is applied.</p><p class="note">Quadratic temperature model (editable in HEAT_MODEL): penalty (%) = k × max(0, temperature − threshold)²; ideal time = recorded elapsed time / [1 + penalty / 100]. VDOT is then recalculated from ideal time. Threshold / k: 5k 15°C / 0.024; 10k 15°C / 0.030; HM 12°C / 0.030; marathon 10°C / 0.035. At 25°C the time penalties are 2.40%, 3.00%, 5.07% and 7.88%; at 30°C they are 5.40%, 6.75%, 9.72% and 14.00%. A 13.3°C HM receives only 0.05%. These cutoffs are practical no-adjustment thresholds, not physiological optima. These are heuristic air-temperature assumptions, not fitted research coefficients. No cold penalty; humidity, sun, wind and acclimation are omitted. Weather average is preferred; device temperature is a labelled fallback and may be body-heated. Missing/invalid temperature means no correction. Recorded times are retained; ideal-temperature VDOT feeds race dots and Race Day Factor. Relevant research: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8677617/" target="_blank" rel="noopener">discipline-specific weather analysis</a> and <a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0037407" target="_blank" rel="noopener">marathon temperature analysis</a>. Their results do not directly validate these defaults.</p><pre id="warnings" style="white-space:pre-wrap;font-size:12px"></pre></details></main>
+* {box-sizing:border-box;min-width:0}
+[hidden] {display:none!important}
+body {margin:0;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+main {max-width:1180px;margin:auto;padding:0 32px 48px}
+h1,h2,h3,p {margin:0}
+h1 {font-size:clamp(26px,3vw,36px);line-height:1.16;letter-spacing:-.04em}
+h2 {font-size:21px;letter-spacing:-.035em}
+h3 {font-size:17px}
+a {color:var(--accent);text-underline-offset:3px}
+.muted,.note,details p {color:var(--muted)}
+.note,details p {font-size:13px}
+header,.brand,.toolbar,.tabs,.chartHead,.intro,.actions,.dates,.controls,.key,.legend,.range,.sourceTitle {
+  display:flex;align-items:center;gap:12px
+}
+header,.intro,.chartHead,.sourceTitle {justify-content:space-between}
+header {min-height:86px;border-bottom:1px solid var(--line)}
+.brand {font-size:25px;font-weight:780;letter-spacing:-1px;gap:8px}
+.brand svg {width:36px;height:36px;color:var(--accent)}
+.tabs,.range {gap:2px;background:#080d13;padding:4px;border-radius:13px;border:1px solid #202c39}
+input,button,textarea,select {background:var(--raised);border:1px solid #334255;color:var(--ink);border-radius:10px;font:inherit;font-size:14px;padding:9px 13px;min-height:42px;max-width:100%}
+input,select,textarea {width:100%;font-weight:500;background:#0d141e}
+input[type=checkbox] {width:18px;height:18px;min-height:0;margin:0;accent-color:var(--accent);flex:none}
+label {display:grid;gap:5px;font-size:12px;color:var(--muted);font-weight:600}
+button,select,summary,input[type=checkbox] {cursor:pointer}
+button {font-weight:600;transition:background .15s}
+button:disabled {opacity:.5;cursor:default}
+button.primary {background:var(--accent);color:#06261e;border-color:transparent}
+.tabs button,.range button,.textButton {background:transparent;border:0;color:var(--muted);border-radius:9px}
+.tabs button {min-height:38px;padding:7px 15px}
+.tabs button.primary,.range [aria-pressed=true] {background:#223040;color:var(--ink)}
+.range [aria-pressed=true],.textButton {color:var(--accent)}
+.range button {padding:5px 12px;min-height:32px;font-size:13px}
+#source {display:flex;align-items:center;gap:9px;font-size:13px}
+#source svg {width:17px;height:17px;color:var(--accent)}
+#source[aria-expanded=true] {border-color:#4d726f}
+@media(hover:hover) {
+  button:hover:not(:disabled),.legend label:hover {background:#2a394a;color:white}
+  button.primary:hover:not(:disabled) {background:#90f5d4;color:#06261e}
+  summary:hover {color:var(--accent)}
+}
+:focus-visible,.legend label:focus-within {outline:3px solid var(--accent);outline-offset:3px}
+.intro {margin:30px 0 22px;align-items:end}
+#subtitle {font-size:14px;margin-top:7px}
+.dates {gap:9px;flex:none}
+.dates input {padding:8px 10px}
+#connection,#chartView,#prediction {background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px 24px;margin-bottom:14px}
+.sourceTitle {margin-bottom:12px}
+.sourceFields {display:grid;grid-template-columns:140px 1fr auto;align-items:end;gap:12px}
+#connection .note {margin-top:12px}
+#connection details {margin-top:6px}
+.priorOption {display:flex;align-items:center;gap:9px;margin:8px 0 12px}
+#status:empty,#rangeWarning:empty {display:none}
+#status,#rangeWarning {font-size:13px;color:var(--muted);margin:12px 2px;white-space:pre-line}
+#status[data-alert],#rangeWarning,#warnings {color:var(--amber)}
+#status[data-alert] {display:block}
+#syncCoverage {margin:0 2px 12px}
+#syncCoverage summary,#connection summary {font-size:13px;color:var(--muted);padding:6px 0}
+.chartHead {flex-wrap:wrap;gap:14px}
+.controls {align-items:end}
+#window {width:78px;min-height:44px}
+#metric {
+  appearance:none;width:158px;min-height:44px;padding-right:28px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;
+  background-size:5px 5px;background-repeat:no-repeat
+}
+.key {font-size:13px;color:var(--muted);gap:16px;flex-wrap:wrap}
+.key label {display:flex;align-items:center;gap:7px;font-weight:500;font-size:inherit;min-height:40px}
+.lineKey {display:flex;align-items:center;gap:7px}
+.lineKey:before {content:"";width:23px;border-top:2px solid currentColor}
+.legend {flex-wrap:wrap;gap:8px;margin-top:17px}
+.legend label {position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:6px 12px;cursor:pointer;border:1px solid var(--line);border-radius:10px;font-size:13px;white-space:nowrap}
+.legend label:has(:checked) {color:var(--ink);background:color-mix(in srgb,var(--series) 9%,var(--panel));border-color:color-mix(in srgb,var(--series) 46%,var(--panel))}
+.legend input {position:absolute;opacity:0;width:100%;height:100%;inset:0}
+.legend span {height:10px;width:10px;border-radius:50%;background:var(--series)}
+.legend input:not(:checked) + span {background:transparent;box-shadow:inset 0 0 0 1.5px var(--series)}
+.legend svg {width:18px;height:18px}
+.legend input:not(:checked) + svg {opacity:.55}
+#plot {margin:18px 0 8px}
+#chart {display:block;width:100%;touch-action:pan-y pinch-zoom;overflow:visible}
+#empty {display:grid;place-content:center;min-height:230px;padding:32px 10px;text-align:center;border-radius:14px;color:var(--muted);background:linear-gradient(180deg,#15222d77,transparent),repeating-linear-gradient(0deg,transparent 0 45px,#26364666 45px 46px)}
+#empty strong {font-size:19px;color:var(--ink);margin-bottom:6px}
+#empty svg {color:var(--accent);margin:0 auto 12px}
+#tapHint {display:none}
+#tooltip {display:none;position:fixed;z-index:3;background:#202e3e;border:1px solid #415069;border-radius:12px;font-size:13px;white-space:pre-line;padding:12px 15px;max-width:285px;box-shadow:0 8px 32px #0005}
+#tooltip a {display:inline-block;margin-top:8px}
+.tipClose {display:none}
+.detail:not(:empty) {margin-top:14px;padding:18px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.detail p,details p {margin:9px 0 14px}
+.detail h3 {margin-top:14px}
+.detail h3:first-child {margin-top:0}
+.efficiencyDetail {white-space:pre-line}
+.toolbar,.actions {flex-wrap:wrap;margin:14px 0;align-items:end}
+.actions {justify-content:end;gap:8px}
+.actions button {font-size:13px}
+.scroll {overflow:auto;overscroll-behavior-inline:contain;margin:12px 0}
+table {width:100%;border-collapse:collapse;font-size:14px}
+td,th {text-align:left;border-bottom:1px solid var(--line);padding:11px 10px;white-space:nowrap}
+th {font-size:12px;font-weight:550;color:var(--muted)}
+td:first-child,th:first-child {position:sticky;left:0;background:var(--panel)}
+td details {white-space:normal;min-width:200px}
+#chartView>details,main>details:last-child {border-top:1px solid var(--line)}
+summary {font-size:14px;font-weight:550;padding:13px 0}
+summary::marker {color:var(--muted)}
+#chartView {padding-bottom:8px}
+pre {overflow-wrap:anywhere}
+@media(max-width:900px) {
+  main {padding-inline:20px}
+  header {flex-wrap:wrap;padding:15px 0}
+  .tabs {order:3;width:100%}
+  .tabs button {flex:1;padding-inline:4px}
+  .intro {flex-wrap:wrap;margin:20px 0}
+}
+@media(max-width:650px) {
+  main {padding:0 14px 24px}
+  header {border:0;padding:12px 0 0;gap:12px}
+  .brand {font-size:23px}
+  .brand svg {width:31px;height:31px}
+  .tabs button {font-size:13px;padding:7px 2px;white-space:nowrap;min-height:42px}
+  .tabs button:first-child {flex:1.55}
+  .tabs button:last-child {flex:1.18}
+  .tabs {padding:3px}
+  .intro {gap:14px;margin:20px 0 14px}
+  #subtitle {margin-top:4px;font-size:13px}
+  .dates,.sourceFields {width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sourceFields {grid-template-columns:minmax(72px,1fr) minmax(0,2.5fr);gap:9px}
+  .sourceFields button {grid-column:1/-1}
+  input,select,textarea,button {min-height:44px;font-size:16px;padding:9px}
+  input[type=date] {appearance:none;text-align:left;height:44px}
+  input::-webkit-date-and-time-value {text-align:left}
+  #connection,#prediction,#chartView {padding:14px;border-radius:16px}
+  #chartView {margin-inline:-6px;padding-bottom:4px}
+  #connection .note,.textButton {font-size:12px}
+  h2 {font-size:18px}
+  .sourceTitle {gap:4px;margin:0 0 6px}
+  .sourceTitle button {padding:4px}
+  .chartHead {gap:8px}
+  .controls,.key {width:100%;justify-content:space-between;gap:8px}
+  #metricControl {flex:1}
+  #metric {width:100%}
+  .range {width:100%}
+  .range button {flex:1;min-height:40px}
+  .legend {gap:6px;margin-top:6px}
+  .legend label {padding:5px;gap:5px;flex:auto;min-height:44px}
+  #plot {margin:14px -5px 10px}
+  #tapHint {display:block;text-align:center;font-size:12px;margin-top:6px}
+  #empty {font-size:14px;min-height:170px}
+  .actions {justify-content:stretch}
+  .actions button {flex:auto}
+  td,th {padding:9px 7px}
+}
+@media(max-width:375px) {
+  .tabs button {font-size:12px;letter-spacing:-.3px}
+  .dates input {padding-inline:5px}
+  .legend label {font-size:12px}
+}
+@media(max-width:650px),(pointer:coarse) {
+  #tooltip {position:static;max-width:none;margin:10px 4px;box-shadow:none;overflow-wrap:anywhere}
+  .tipClose {display:inline-block;min-height:40px;font-size:14px;margin:10px 0 0 10px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="12" fill="currentColor"/><path d="M6 25h5l7-13h6l-9 16m6 0 7-13h6l-7 13" stroke="#0b2121" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg>SubT</div>
+  <div class="tabs" role="group" aria-label="Workout views">
+    <button id="subtTab" class="primary" aria-pressed="true">Sub-threshold</button>
+    <button id="easyTab" aria-pressed="false">Easy runs</button>
+    <button id="raceTab" aria-pressed="false">Races</button>
+    <button id="predictTab" aria-pressed="false">Predictor</button>
+  </div>
+  <button id="source" aria-expanded="true" aria-controls="connection">
+    <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/><path d="M8 4v4m8 2v4m-7 2v4"/></svg>
+    Intervals.icu
+  </button>
+</header>
+<div class="intro">
+  <div><h1 id="heading">Pace progression</h1><p id="subtitle" class="muted">Sub-threshold sessions · WORK intervals only</p></div>
+  <div class="dates">
+    <label>From<input id="start" type="date" min="2000-01-01" required></label>
+    <label>Through<input id="end" type="date" min="2000-01-01" required></label>
+  </div>
+</div>
+<section id="connection">
+  <div class="sourceTitle"><h2>Workout history</h2><button class="textButton" id="demo">View example</button></div>
+  <form class="sourceFields" id="credentials">
+    <label>Athlete ID<input id="athlete" value="0" autocomplete="off"></label>
+    <label>Intervals.icu API key<input id="key" type="password" autocomplete="off" placeholder="Enter API key"></label>
+    <button id="sync" class="primary" type="submit">Load workouts</button>
+  </form>
+  <p class="note">Read-only access for the dates above. Your key stays in this tab and is never saved or exported.</p>
+  <details><summary>Sync options and workout overrides</summary><label class="priorOption"><input type="checkbox" id="includePrior"> Include up to one prior year for rolling averages and race calibration</label><label>One activity ID and type per line<textarea id="overrides" placeholder="i123: subT 2k" rows="2" spellcheck="false" autocomplete="off"></textarea></label></details>
+</section>
+<div id="status" role="status" aria-live="polite"></div>
+<div id="rangeWarning" role="status"></div>
+<details id="syncCoverage" hidden><summary>Sync coverage by month</summary><p class="muted note">Counts for the last sync, before date filters. “Received” is the number of activities returned by Intervals.icu for that month. Chart counts are before display filters such as HR Efficiency or legend toggles.</p><div class="scroll"><table><thead><tr><th>Date range</th><th>Received</th><th>Runs</th><th>No sport data</th><th>Sub-threshold</th><th>Easy runs</th><th>Races</th></tr></thead><tbody id="coverageRows"></tbody></table></div></details>
+<section id="prediction" hidden aria-live="polite"></section>
+<section id="chartView">
+  <div class="chartHead">
+    <div class="controls">
+      <label id="metricControl">Metric<select id="metric"><option value="pace">Pace</option><option value="efficiency">HR Efficiency</option></select></label><label>Rolling mean<input id="window" type="number" aria-label="Rolling mean in workouts" value="5" min="1" max="30"></label>
+    </div>
+    <div class="key">
+      <span class="lineKey" id="lineKey">Rolling mean</span>
+      <label id="spreadControl"><input type="checkbox" id="spread" checked>Rep range</label>
+      <label id="overlayControl"><input type="checkbox" id="overlay">Races</label>
+    </div>
+    <div class="range" id="range" role="group" aria-label="Filter loaded dates" hidden>
+      <button data-months="1">1M</button><button data-months="3">3M</button>
+      <button data-months="6">6M</button><button data-months="0">All</button>
+    </div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div id="plot">
+    <div id="empty"></div>
+    <svg id="chart" role="img" aria-label="Workout progression" hidden></svg>
+    <p id="tapHint" class="note muted" hidden>Tap a point for workout details</p>
+    <div id="tooltip" role="region" aria-label="Workout details"></div>
+  </div>
+  <section id="detail" class="detail"></section>
+  <details><summary id="tableTitle">Workouts</summary><div class="scroll"><table><thead><tr><th>Date</th><th>Type</th><th id="quantityHeader">Work reps</th><th id="valueHeader">Mean pace</th><th id="extraHeader">Rolling pace</th><th>Inspect</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+  <details><summary>How to read this chart</summary><p id="chartNote" class="muted note">Pace in min/km; faster is higher. Dots = arithmetic mean of interval paces. Lines = mean of the last N workouts of the same type, including that workout. The first sessions use the available 1…N workouts. Vertical bars show the fastest–slowest WORK interval pace. Select a dot or a table row to inspect its intervals. Race overlays are off by default; enable distances in the legend. Outlined race markers show recorded elapsed time divided by standard race distance, without heat correction: star = 5k, diamond = 10k, triangle = HM or marathon. Race paces do not enter workout rolling averages.</p></details>
+</section>
+<div class="actions"><button id="csv">Export CSV</button><button id="export">Save offline HTML</button></div>
+<details id="checks"><summary>Matching, calculation & data checks</summary><pre id="warnings" style="white-space:pre-wrap;font-size:12px"></pre><p class="note">Names are matched case-insensitively against subT 1k, subT 2k and subT 3k, on completed activities or linked planned workouts. Use an optional activity-ID override for a workout with a nonstandard name. Rep count and duration do not determine the type. All intervals marked WORK are used; review incorrect labels in Intervals.icu before refreshing. Sessions with any invalid work-interval speed are excluded and reported below.</p><p class="note">Each interval pace is 1000 / average_speed (seconds/km). Interval paces receive equal weight; workouts receive equal weight in the rolling mean. Calculations retain full precision, with rounding only for display. The date range controls which activities are fetched and displayed. Enable prior history in Sync options to include up to one earlier year in rolling averages and race calibration. The rolling mean uses all available matching sessions until N sessions exist. Change the date range and refresh to load additional dates.</p><p class="note">Easy runs: running activities with moving time strictly greater than 40 minutes and average heart rate strictly below 140 bpm. Missing HR is excluded. Pace is the whole-activity average (1000 / average speed); distance / moving time is used if speed is missing. Any qualifying run is included regardless of its name, even if it also appears in the sub-threshold tab. Easy runs use a separate 15-workout mean, with partial windows at the start. Easy-run HR Efficiency divides 60,000 by whole-run pace (sec/km) times average heart rate (bpm), giving metres per heartbeat. It uses the same qualifying runs and rolling window as the pace view. No interval range bars are shown for whole-run averages.</p><p class="note">Races use the activity race flag or a linked RACE_A/B/C event. The nearest distance among 5,000, 10,000, 21,100 and 42,200 metres is accepted only within ±5% of that target. VDOT uses the Daniels–Gilbert equations with normalized distance and elapsed time (including pauses), not moving time. Time is not rescaled for GPS distance. This estimates race performance, not measured VO₂max; recording warm-up or cool-down in the same activity can distort it. Missing elapsed time or out-of-range distances are excluded and reported. No race rolling average is applied.</p><p class="note">Quadratic temperature model (editable in HEAT_MODEL): penalty (%) = k × max(0, temperature − threshold)²; ideal time = recorded elapsed time / [1 + penalty / 100]. VDOT is then recalculated from ideal time. Threshold / k: 5k 15°C / 0.024; 10k 15°C / 0.030; HM 12°C / 0.030; marathon 10°C / 0.035. At 25°C the time penalties are 2.40%, 3.00%, 5.07% and 7.88%; at 30°C they are 5.40%, 6.75%, 9.72% and 14.00%. A 13.3°C HM receives only 0.05%. These cutoffs are practical no-adjustment thresholds, not physiological optima. These are heuristic air-temperature assumptions, not fitted research coefficients. No cold penalty; humidity, sun, wind and acclimation are omitted. Weather average is preferred; device temperature is a labelled fallback and may be body-heated. Missing/invalid temperature means no correction. Recorded times are retained; ideal-temperature VDOT feeds race dots and Race Day Factor. Relevant research: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8677617/" target="_blank" rel="noopener">discipline-specific weather analysis</a> and <a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0037407" target="_blank" rel="noopener">marathon temperature analysis</a>. Their results do not directly validate these defaults.</p></details>
+</main>
 <script id="initial" type="application/json">null</script><script>
 const PaceData = (() => {
   const root = 'https://intervals.icu/api/v1/';
@@ -100,19 +309,32 @@ const PaceData = (() => {
     const ideal_seconds=seconds/(1+heat_penalty);
     return {...base(a,kind),seconds,temperature,temperature_source,heat_penalty,ideal_seconds,ideal_threshold:threshold,heat_coefficient:coefficient,observed_vdot:vdot(target,seconds),vdot:vdot(target,ideal_seconds),recorded_distance:distance,race_distance:target,pace:seconds/(target/1000),race_source:a.race===true?'Activity race flag':'Linked race event'};
   }
-  async function request(path,key,{binary=false,fetcher=fetch}={}) {
+  async function request(path,key,{binary=false,fetcher=fetch,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}) {
     const url = new URL(path,root);
     if (url.origin !== new URL(root).origin || !url.pathname.startsWith('/api/v1/')) throw Error('Invalid Intervals.icu endpoint');
-    let response;
-    try {
-      response = await fetcher(url,{method:'GET',headers:{Authorization:'Basic '+btoa('API_KEY:'+key)},credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(binary?60000:45000)});
-    } catch (error) {
-      if (error.name==='TimeoutError') throw Error('Intervals.icu request timed out');
-      throw Error('Could not reach Intervals.icu. Check your network or browser restrictions.');
+    const headers={Authorization:'Basic '+btoa('API_KEY:'+key)};
+    for(let attempt=0;;attempt++) {
+      let response, failure, delay=500*2**attempt;
+      try {
+        response=await fetcher(url,{method:'GET',headers,credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(binary?60000:45000)});
+        if(response.ok) return binary?response:await response.json();
+        const status=response.status;
+        failure=Object.assign(Error('Intervals.icu returned HTTP '+status+(status===401?' — check the API key.':status===429?' — please try again later.':'')),{status});
+        const retryAfter=response.headers?.get('Retry-After');
+        if(retryAfter) {
+          const wait=/^\d+$/.test(retryAfter)?Number(retryAfter)*1000:Date.parse(retryAfter)-Date.now();
+          if(Number.isFinite(wait)) delay=Math.max(delay,wait);
+        }
+      } catch(error) {
+        failure=Error(error.name==='TimeoutError'?'Intervals.icu request timed out':response?'Intervals.icu did not return valid JSON.':'Could not reach Intervals.icu. Check your network or browser restrictions.');
+      }
+      const retryable=!failure.status||[408,429,500,502,503,504].includes(failure.status);
+      if(binary||!retryable||attempt>=2||delay>15000) {
+        failure.stopSync=retryable||failure.status===401;
+        throw failure;
+      }
+      await sleep(delay);
     }
-    if (!response.ok) throw Error('Intervals.icu returned HTTP '+response.status+(response.status===401?' — check the API key.':''));
-    if (binary) return response;
-    try { return await response.json(); } catch { throw Error('Intervals.icu did not return valid JSON.'); }
   }
   function dateWindows(first,last) {
     const windows=[];
@@ -124,40 +346,50 @@ const PaceData = (() => {
     }
     return windows;
   }
-  async function activityWindow(get, prefix, start, end) {
-    // The upper date-time includes late workouts on the end date. Explicitly
-    // bound response size and split dense ranges rather than accepting a capped list.
+  async function activityWindow(get,prefix,start,end,warnings) {
+    // Use local calendar bounds. Ignore the next midnight even on inclusive servers.
     const next=dayISO(Date.parse(end)+dayMs);
     const fetchList=async (oldest,newest)=>{
-      const list=await get(prefix+'/activities?'+new URLSearchParams({oldest,newest}));
+      const list=await get(prefix+'/activities?'+new URLSearchParams({oldest,newest,limit:densePage}));
       if(!Array.isArray(list)) throw Error('Unexpected activity-list response');
       return list;
     };
-    const within=list=>list.filter(a=>a?.id!=null && (!a.start_date_local || (a.start_date_local.slice(0,10)>=start&&a.start_date_local.slice(0,10)<=end)));
-    let list=await fetchList(start,next);
-    // Verify empty or out-of-window results with the API's other documented date format.
-    if(!within(list).length) {
-      try {const alternate=await fetchList(start+'T00:00:00',next+'T00:00:00');if(within(alternate).length) list=alternate;}
-      catch { /* Keep the successful primary response. */ }
+    const valid=a=>a?.id!=null && typeof a.start_date_local==='string' &&
+      /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(a.start_date_local) &&
+      dateOK(a.start_date_local.slice(0,10)) && Number.isFinite(Date.parse(a.start_date_local));
+    const within=a=>valid(a)&&a.start_date_local.slice(0,10)>=start&&a.start_date_local.slice(0,10)<=end;
+    let list;
+    try { list=await fetchList(start+'T00:00:00',next+'T00:00:00'); }
+    catch(e) {
+      if(e.status!==400) throw e;
+      list=await fetchList(start,next);
     }
-    if(list.length>=densePage && within(list).length) {
+    if(list.length<densePage&&!list.some(within)) {
+      const alternate=await fetchList(start,next);
+      if(alternate.length>=densePage||alternate.some(within)||!list.length) list=alternate;
+    }
+    if(list.length>=densePage) {
       if(start===end) throw Error('Activity limit reached on '+start+'; the server did not return a complete day.');
       const middle=Date.parse(start)+Math.floor((Date.parse(end)-Date.parse(start))/dayMs/2)*dayMs;
-      return [...await activityWindow(get,prefix,start,dayISO(middle)),...await activityWindow(get,prefix,dayISO(middle+dayMs),end)];
+      return [...await activityWindow(get,prefix,start,dayISO(middle),warnings),
+              ...await activityWindow(get,prefix,dayISO(middle+dayMs),end,warnings)];
     }
-    return within(list);
+    const invalid=list.filter(a=>!valid(a)).length;
+    if(invalid) warnings.push(start+' – '+end+': skipped '+invalid+' activities without a usable ID or local date.');
+    return list.filter(within);
   }
   async function load(key, athlete, oldest, newest, {overrides, includePrior=false, get=path=>request(path,key), progress=()=>{}}={}) {
     if (!/^i?\d+$/.test(athlete)) throw Error('Athlete ID must be numeric or i followed by digits');
     if (!dateOK(oldest)||!dateOK(newest)||oldest>newest||oldest<earliestDate||newest>'9998-12-31') throw Error('Enter a valid date range from 2000 onward.');
+    if(newest>dayISO(Date.now()+dayMs)) throw Error('Choose an end date no later than today.');
     await get('athlete/0');
     const prefix='athlete/'+athlete, warnings=[],events=new Map(),activities=new Map(),rows=[],easy_rows=[],race_rows=[],coverage=new Map();
     const windows=dateWindows(oldest,newest);
     let historyStart=oldest;
-    let matched=0, eventFailures=0;
+    let matched=0, incomplete=false;
     async function fetchWindow([from,through],track=false) {
       let list;
-      try { list=await activityWindow(get,prefix,from,through); }
+      try { list=await activityWindow(get,prefix,from,through,warnings); }
       catch(e){throw Error('Could not load '+from+' through '+through+': '+e.message);}
       if(track) coverage.set(from.slice(0,7),{from,through,received:new Set(list.map(a=>String(a.id))).size,
         runs:new Set(list.filter(a=>running.has(a.type)).map(a=>String(a.id))).size,
@@ -170,12 +402,14 @@ const PaceData = (() => {
         try {
           const response=await get(prefix+'/events?'+new URLSearchParams({oldest:from,newest:through}));
           for(const e of response) events.set(String(e.id),e);
-        } catch { eventFailures++; }
+        } catch(e) { if(e.stopSync) throw e; /* Retry individual links below. */ }
       }
     }
     for(let i=0;i<windows.length;i+=2) {
       progress('Fetching selected dates ('+Math.min(i+2,windows.length)+' of '+windows.length+' batches)…');
-      await Promise.all(windows.slice(i,i+2).map(window=>fetchWindow(window,true)));
+      const batch=await Promise.allSettled(windows.slice(i,i+2).map(window=>fetchWindow(window,true)));
+      const failure=batch.find(r=>r.status==='rejected');
+      if(failure) throw failure.reason;
     }
     if(includePrior && oldest>earliestDate) {
       const first=Date.parse(oldest);
@@ -183,7 +417,7 @@ const PaceData = (() => {
       for(let i=0;i<prior.length;i++) {
         progress('Fetching optional prior history ('+(i+1)+' of '+prior.length+' batches)…');
         try { await fetchWindow(prior[i]); historyStart=prior[i][0]; }
-        catch(e) { warnings.push('Optional history: '+e.message+' The selected dates were still loaded.'); break; }
+        catch(e) { incomplete=true; warnings.push('Optional history: '+e.message+' The selected dates were still loaded.'); break; }
       }
     }
     // A planned workout may be rescheduled or completed in a different window.
@@ -191,38 +425,51 @@ const PaceData = (() => {
     let unavailable=0;
     for(const id of unpaired) {
       try { const e=await get(prefix+'/events/'+encodeURIComponent(id)); if(e?.id==null) throw Error(); events.set(String(e.id),e); }
-      catch { unavailable++; }
+      catch(e) { if(e.stopSync) throw e; unavailable++; }
     }
-    if(eventFailures||unavailable) warnings.push('Some linked calendar events are unavailable; affected workouts can only match by their activity name or race flag.');
+    if(unavailable||warnings.length) incomplete=true;
+    if(unavailable) warnings.push('Some linked calendar events are unavailable; affected workouts can only match by their activity name or race flag.');
     const noType=[...activities.values()].filter(a=>!a.type).length;
     if(noType) warnings.push(noType+' activities had no sport or workout details in the API response and could not be classified (for example, restricted Strava entries).');
-    progress('Calculating pace and loading WORK intervals…');
-    for (const a of activities.values()) {
-      const warn=e=>warnings.push(String(a.id)+': '+e.message);
+    const queue=[...activities.values()];
+    let cursor=0,completed=0,failed;
+    async function processActivity(a) {
+      const warn=e=>{if(e.stopSync) throw e; warnings.push(String(a.id)+': '+e.message);};
       const activityPath='activity/'+encodeURIComponent(a.id);
       try {
         let result=race(a,events);
         if (result) {
-          try { result=race({...a,...await get(activityPath)},events) ?? result; }
-          catch (e) { warnings.push(a.id+': temperature detail unavailable; using list fields. '+e.message); }
+          try { result=race({...a,...await get(activityPath),id:a.id,start_date_local:a.start_date_local},events) ?? result; }
+          catch (e) { if(e.stopSync) throw e; incomplete=true; warnings.push(a.id+': temperature detail unavailable; using list fields. '+e.message); }
           race_rows.push(result);
         }
       } catch(e) { warn(e); }
       try { const result=easy(a); if(result) easy_rows.push(result); } catch(e) { warn(e); }
       const kind=classify(a,events,overrides);
-      if (!kind || !running.has(a.type)) continue;
+      if (!kind || !running.has(a.type)) return;
       matched++;
       try {
         const detail=await get(activityPath+'?intervals=true');
-        rows.push(summarize({...a,...detail,type:detail.type??a.type,trainer:detail.trainer??a.trainer},kind));
-      } catch(e) { warn(e); }
+        rows.push(summarize({...a,...detail,id:a.id,start_date_local:a.start_date_local,type:detail.type??a.type,trainer:detail.trainer??a.trainer},kind));
+      } catch(e) { incomplete=true; warn(e); }
     }
+    // Limit concurrent detail reads and finish in-flight work before unlocking refresh.
+    async function worker() {
+      while(!failed&&cursor<queue.length) {
+        try { await processActivity(queue[cursor++]); }
+        catch(e) { failed??=e; return; }
+        completed++;
+        if(completed%10===0||completed===queue.length) progress('Checking activities and WORK intervals · '+completed+' / '+queue.length);
+      }
+    }
+    await Promise.all(Array.from({length:3},worker));
+    if(failed) throw failed;
     for(const [key,bucket] of Object.entries({subt:rows,easy:easy_rows,races:race_rows})) for(const row of bucket) {
       const day=row.date.slice(0,10),month=coverage.get(day.slice(0,7));
       if(month&&day>=month.from&&day<=month.through) month[key]++;
     }
     const sort=rows=>rows.sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
-    return {rows:sort(rows),easy_rows:sort(easy_rows),race_rows:sort(race_rows),warnings,start:oldest,end:newest,historyStart,matched,activityCount:activities.size,coverage:[...coverage.values()].sort((a,b)=>a.from.localeCompare(b.from)),fetched:new Date().toISOString()};
+    return {rows:sort(rows),easy_rows:sort(easy_rows),race_rows:sort(race_rows),warnings,incomplete,start:oldest,end:newest,historyStart,matched,activityCount:activities.size,coverage:[...coverage.values()].sort((a,b)=>a.from.localeCompare(b.from)),fetched:new Date().toISOString()};
   }
   return {listWork,indoor,classify,summarize,easy,race,request,load,dateWindows,hrEfficiency,workRepEfficiencyRange};
 })();
@@ -458,124 +705,591 @@ const PaceFit = (() => {
   return {crc,Editor,correct,prepare,parsePace};
 })();
 
-const $=id=>document.getElementById(id), kinds=['subT 1k','subT 2k','subT 3k','Easy runs','5k','10k','21.1k','42.2k'],colors=['#64d9b2','#f5b66d','#b6a0ff','#71baff','#64d9b2','#f5b66d','#b6a0ff','#71baff'];let data=JSON.parse($('initial').textContent),computed=[],selected=null,mode='subt';const windows={subt:5,easy:15,race:5,predict:5};const raceVisibility={subt:[false,false,false,false],race:[true,true,true,true]};
-const fmt=p=>{if(p==null||!Number.isFinite(p))return '—';let s=Math.round(p);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const today=new Date(),lastYear=new Date(today);lastYear.setFullYear(lastYear.getFullYear()-1);$('end').value=data?.end||iso(today);$('start').value=data?.start||iso(lastYear);
-kinds.forEach((k,i)=>{let l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');c.type='checkbox';c.checked=i<4;c.id='kind'+i;c.onchange=draw;s.style.background=colors[i];l.append(c,s,document.createTextNode(k));$('legend').append(l)});
-const node=(tag,attrs={},text)=>{let n=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text!==undefined)n.textContent=text;return n};
-[...$('legend').children].forEach((label,i)=>{if(i<4)return;let swatch=label.querySelector('span'),icon=node('svg',{width:22,height:22,viewBox:'0 0 24 24','aria-hidden':'true'});icon.append(raceMarker(kinds[i],12,12,9));swatch.replaceWith(icon)});
-const hasMetric=tab=>tab==='subt'||tab==='easy';
-const isEfficiency=()=>hasMetric(mode)&&$('metric').value==='efficiency';
-const metricFormat=v=>isEfficiency()?(Number.isFinite(v)?v.toFixed(3):'—'):fmt(v);
-const efficiencyNote='HR Efficiency = 60,000 / (mean interval pace in sec/km × mean interval HR), in metres per heartbeat; higher is better. Rep 1 is excluded and remaining reps receive equal weight. Dots = workout efficiency; lines = rolling mean of the last N eligible workouts of that type, including partial windows. Vertical bars show the lowest to highest individual rep efficiency after skipping rep 1. Bars need at least two retained reps and show observed spread, not a confidence interval. Sessions with fewer than two WORK reps or missing HR in any included rep are omitted. Race overlays are shown in Pace mode only. Compare similar rep lengths, recoveries and conditions; this is a descriptive metric, not training benefit or measured running economy.';
-const easyPaceNote='Pace in min/km; faster is higher. Dots = whole-run average pace. Line = mean of the latest N qualifying runs, including the current run. Early sessions use the available runs. Hover or select a dot for duration, heart rate and a workout link.';
-const easyEfficiencyNote='HR Efficiency = 60,000 / (whole-run average pace in sec/km × average heart rate), in metres per heartbeat. Higher is better. Each dot is one qualifying easy run; the line averages the latest N eligible runs (15 by default), including the current run. Runs with missing or invalid pace or heart rate are omitted. Compare runs in similar conditions.';
-$('metric').onchange=()=>{draw();$('tooltip').style.display='none';$('detail').textContent='Select a workout to inspect it.'};
-function calc(){computed=[];let n=Math.max(1,Math.min(30,Number($('window').value)||5));for(let k of kinds){let a=[...(data?.rows||[]),...(data?.easy_rows||[])].filter(r=>r.kind===k).map(r=>{if(!isEfficiency())return r;const stats=r.kind==='Easy runs'?{pace:r.pace,hr:r.hr,efficiency:PaceData.hrEfficiency(r.pace,r.hr)}:comparisonStats(r);const efficiencyRange=r.kind==='Easy runs'||!stats?.efficiency?null:PaceData.workRepEfficiencyRange(r.intervals);return {...r,efficiency:stats?.efficiency,efficiencyStats:stats,efficiencyRange,pace:stats?.efficiency}}).filter(r=>!isEfficiency()||Number.isFinite(r.efficiency)&&r.efficiency>0).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));a.forEach((r,i)=>computed.push({...r,minPace:r.efficiencyRange?.min??(!isEfficiency()&&r.intervals.length?Math.min(...r.intervals.map(v=>v.pace)):r.pace),maxPace:r.efficiencyRange?.max??(!isEfficiency()&&r.intervals.length?Math.max(...r.intervals.map(v=>v.pace)):r.pace),rollingCount:Math.min(i+1,n),rolling:a.slice(Math.max(0,i-n+1),i+1).reduce((s,x)=>s+x.pace,0)/Math.min(i+1,n)}))}computed.sort((a,b)=>a.date.localeCompare(b.date))}
-function visible(){if(mode==='race')return (data?.race_rows||[]).filter(r=>r.date.slice(0,10)>=$('start').value&&r.date.slice(0,10)<=$('end').value&&$('kind'+kinds.indexOf(r.kind)).checked);return computed.filter(r=>(mode==='easy'?r.kind==='Easy runs':r.kind!=='Easy runs')&&r.date.slice(0,10)>=$('start').value&&r.date.slice(0,10)<=$('end').value&&$('kind'+kinds.indexOf(r.kind)).checked)}
-function racePace(r){return r.seconds/(r.race_distance/1000)}
-function raceMarker(kind,cx,cy,size=9){let points;if(kind==='5k'){points=Array.from({length:10},(_,i)=>{let angle=-Math.PI/2+i*Math.PI/5,r=i%2?size*.43:size;return [cx+r*Math.cos(angle),cy+r*Math.sin(angle)]})}else if(kind==='10k'){points=[[cx,cy-size],[cx+size,cy],[cx,cy+size],[cx-size,cy]]}else{points=[[cx,cy-size],[cx+size,cy+size*.8],[cx-size,cy+size*.8]]}return node('polygon',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#eeeeee','stroke-width':1.7,'stroke-linejoin':'round'})}
-const chartDay=86_400_000;
-function axes(svg,values,minPad,highUp,unit,format) {
-  const w=Math.max(200,svg.clientWidth||$('plot').clientWidth||320), compact=w<560;
-  const h=compact?Math.round(Math.max(280,Math.min(350,w*.88))):430;
-  const L=compact?(unit.startsWith('HR')?49:43):65,R=compact?10:20,T=24,B=compact?32:58;
-  const start=$('start').value,end=$('end').value;
-  const t0=+new Date(start+'T00:00:00'),t1=Math.max(t0+1,+new Date(end+'T23:59:59.999'));
-  const points=[];
-  let lo=Infinity,hi=-Infinity;
-  for(const v of values) if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v);}
-  const pad=Math.max(minPad,(hi-lo)*.13);lo-=pad;hi+=pad;
-  const x=d=>L+5+(+new Date(d)-t0)/(t1-t0)*(w-L-R-10);
-  const y=p=>T+5+(highUp?hi-p:p-lo)/(hi-lo)*(h-T-B-10);
-  const labels={fill:'#b7b7b7','font-size':compact?12:13};
-  svg.style.height=h+'px';svg.setAttribute('viewBox','0 0 '+w+' '+h);
-  svg.append(node('rect',{x:L,y:T,width:w-L-R,height:h-T-B,fill:'none',stroke:'#333333'}));
-  const tickCount=compact?4:5;
-  for(let i=0;i<tickCount;i++) {
-    const p=lo+(hi-lo)*i/(tickCount-1),yy=y(p);
-    svg.append(node('line',{x1:L,y1:yy,x2:w-R,y2:yy,stroke:'#303030'}),node('text',{...labels,x:L-6,y:yy+4,'text-anchor':'end'},format(p)));
-  }
-  const ticks=compact?Math.max(2,Math.min(4,Math.floor((w-L-R)/77))):6;
-  const dateOptions=t1-t0<=60*chartDay?{day:'numeric',month:'short'}:start.slice(0,4)===end.slice(0,4)?{month:'short'}:{month:'short',year:'2-digit'};
-  const dateLabel=new Intl.DateTimeFormat('en-GB',dateOptions);
-  for(let i=0;i<ticks;i++){
-    const d=new Date(t0+(t1-t0)*i/(ticks-1));
-    svg.append(node('text',{...labels,x:x(d),y:h-B+19,'text-anchor':i===0?'start':i===ticks-1?'end':'middle'},dateLabel.format(d)));
-  }
-  svg.append(node('text',{...labels,x:L,y:14},unit));
-  if(!compact) svg.append(node('text',{...labels,x:(L+w-R)/2,y:h-10,'text-anchor':'middle'},'Workout date'));
-  let selection;
-  function select(p,e){
-    selection?.remove();
-    selection=node('circle',{cx:p.x,cy:p.y,r:9,fill:'none',stroke:'#f2f2f2','stroke-width':1.5,'pointer-events':'none'});
-    svg.append(selection);
-    if(!p.row.prediction) inspect(p.row);
-    showTip(p.row,e);
-  }
-  svg.onclick=e=>{
-    if(!compact&&e.pointerType!=='touch') return;
-    const rect=svg.getBoundingClientRect();
-    if(!rect.width||!rect.height) return;
-    const px=(e.clientX-rect.left)*w/rect.width,py=(e.clientY-rect.top)*h/rect.height;
-    let nearest, distance=24**2;
-    for(const p of points) {
-      const delta=(p.x-px)**2+(p.y-py)**2;
-      if(delta<distance){distance=delta;nearest=p;}
-    }
-    if(nearest) select(nearest,e);
-    else {selection?.remove();$('tooltip').style.display='none';}
+const $ = (id) => document.getElementById(id),
+  kinds = ['subT 1k', 'subT 2k', 'subT 3k', 'Easy runs', '5k', '10k', '21.1k', '42.2k'],
+  colors = ['#64d9b2', '#f5b66d', '#b6a0ff', '#71baff', '#64d9b2', '#f5b66d', '#b6a0ff', '#71baff'];
+let data = JSON.parse($('initial').textContent),
+  computed = [],
+  selected = null,
+  mode = 'subt';
+const windows = { subt: 5, easy: 15, race: 5, predict: 5 };
+const raceVisibility = { subt: [false, false, false, false], race: [true, true, true, true] };
+const fmt = (p) => {
+  if (p == null || !Number.isFinite(p)) return '—';
+  let s = Math.round(p);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+};
+const iso = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = new Date(),
+  lastYear = new Date(today);
+$('start').max = $('end').max = iso(today);
+lastYear.setFullYear(lastYear.getFullYear() - 1);
+$('end').value = data?.viewEnd || data?.end || iso(today);
+$('start').value = data?.viewStart || data?.start || iso(lastYear);
+kinds.forEach((k, i) => {
+  let l = document.createElement('label'),
+    c = document.createElement('input'),
+    s = document.createElement('span');
+  c.type = 'checkbox';
+  c.checked = i < 4;
+  c.id = 'kind' + i;
+  c.onchange = () => {
+    resetInspection();
+    draw();
   };
-  function point(row,px,py,label,{prediction=false}={}) {
-    const p={row,x:px,y:py};points.push(p);
-    if(prediction) return null;
-    const hit=node('circle',{cx:px,cy:py,r:13,fill:'transparent',cursor:'pointer'});
-    hit.append(node('title',{},label));
-    if(!compact) {
-      hit.onpointerenter=e=>{if(e.pointerType!=='touch')showTip(row,e);};
-      hit.onpointerleave=e=>{if(e.pointerType!=='touch')hideTipSoon();};
-      hit.onclick=e=>{if(e.pointerType!=='touch')select(p,e);};
+  l.style.setProperty('--series', colors[i]);
+  l.append(c, s, document.createTextNode(k));
+  $('legend').append(l);
+});
+const node = (tag, attrs = {}, text) => {
+  let n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+[...$('legend').children].forEach((label, i) => {
+  if (i < 4) return;
+  let swatch = label.querySelector('span'),
+    icon = node('svg', { width: 22, height: 22, viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+  icon.append(raceMarker(kinds[i], 12, 12, 9));
+  swatch.replaceWith(icon);
+});
+const hasMetric = (tab) => tab === 'subt' || tab === 'easy';
+const isEfficiency = () => hasMetric(mode) && $('metric').value === 'efficiency';
+const metricFormat = (v) => (isEfficiency() ? (Number.isFinite(v) ? v.toFixed(3) : '—') : fmt(v));
+const efficiencyNote =
+  'HR Efficiency = 60,000 / (mean interval pace in sec/km × mean interval HR), in metres per heartbeat; higher is better. Rep 1 is excluded and remaining reps receive equal weight. Dots = workout efficiency; lines = rolling mean of the last N eligible workouts of that type, including partial windows. Vertical bars show the lowest to highest individual rep efficiency after skipping rep 1. Bars need at least two retained reps and show observed spread, not a confidence interval. Sessions with fewer than two WORK reps or missing HR in any included rep are omitted. Race overlays are shown in Pace mode only. Compare similar rep lengths, recoveries and conditions; this is a descriptive metric, not training benefit or measured running economy.';
+const easyPaceNote =
+  'Pace in min/km; faster is higher. Dots = whole-run average pace. Line = mean of the latest N qualifying runs, including the current run. Early sessions use the available runs. Hover or select a dot for duration, heart rate and a workout link.';
+const easyEfficiencyNote =
+  'HR Efficiency = 60,000 / (whole-run average pace in sec/km × average heart rate), in metres per heartbeat. Higher is better. Each dot is one qualifying easy run; the line averages the latest N eligible runs (15 by default), including the current run. Runs with missing or invalid pace or heart rate are omitted. Compare runs in similar conditions.';
+function calc() {
+  computed = [];
+  let n = Math.max(1, Math.min(30, Number($('window').value) || 5));
+  for (let k of kinds) {
+    let a = [...(data?.rows || []), ...(data?.easy_rows || [])]
+      .filter((r) => r.kind === k)
+      .map((r) => {
+        if (!isEfficiency()) return r;
+        const stats =
+          r.kind === 'Easy runs'
+            ? { pace: r.pace, hr: r.hr, efficiency: PaceData.hrEfficiency(r.pace, r.hr) }
+            : comparisonStats(r);
+        const efficiencyRange =
+          r.kind === 'Easy runs' || !stats?.efficiency ? null : PaceData.workRepEfficiencyRange(r.intervals);
+        return {
+          ...r,
+          efficiency: stats?.efficiency,
+          efficiencyStats: stats,
+          efficiencyRange,
+          pace: stats?.efficiency
+        };
+      })
+      .filter((r) => !isEfficiency() || (Number.isFinite(r.efficiency) && r.efficiency > 0))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+    a.forEach((r, i) =>
+      computed.push({
+        ...r,
+        minPace:
+          r.efficiencyRange?.min ??
+          (!isEfficiency() && r.intervals.length ? Math.min(...r.intervals.map((v) => v.pace)) : r.pace),
+        maxPace:
+          r.efficiencyRange?.max ??
+          (!isEfficiency() && r.intervals.length ? Math.max(...r.intervals.map((v) => v.pace)) : r.pace),
+        rollingCount: Math.min(i + 1, n),
+        rolling: a.slice(Math.max(0, i - n + 1), i + 1).reduce((s, x) => s + x.pace, 0) / Math.min(i + 1, n)
+      })
+    );
+  }
+  computed.sort((a, b) => a.date.localeCompare(b.date));
+}
+function visible() {
+  if (mode === 'race')
+    return (data?.race_rows || []).filter(
+      (r) =>
+        r.date.slice(0, 10) >= $('start').value &&
+        r.date.slice(0, 10) <= $('end').value &&
+        $('kind' + kinds.indexOf(r.kind)).checked
+    );
+  return computed.filter(
+    (r) =>
+      (mode === 'easy' ? r.kind === 'Easy runs' : r.kind !== 'Easy runs') &&
+      r.date.slice(0, 10) >= $('start').value &&
+      r.date.slice(0, 10) <= $('end').value &&
+      $('kind' + kinds.indexOf(r.kind)).checked
+  );
+}
+function racePace(r) {
+  return r.seconds / (r.race_distance / 1000);
+}
+function raceMarker(kind, cx, cy, size = 9) {
+  let points;
+  if (kind === '5k') {
+    points = Array.from({ length: 10 }, (_, i) => {
+      let angle = -Math.PI / 2 + (i * Math.PI) / 5,
+        r = i % 2 ? size * 0.43 : size;
+      return [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
+    });
+  } else if (kind === '10k') {
+    points = [
+      [cx, cy - size],
+      [cx + size, cy],
+      [cx, cy + size],
+      [cx - size, cy]
+    ];
+  } else {
+    points = [
+      [cx, cy - size],
+      [cx + size, cy + size * 0.8],
+      [cx - size, cy + size * 0.8]
+    ];
+  }
+  return node('polygon', {
+    points: points.map((p) => p.join(',')).join(' '),
+    fill: 'none',
+    stroke: colors[kinds.indexOf(kind)],
+    'stroke-width': 1.7,
+    'stroke-linejoin': 'round'
+  });
+}
+const chartDay = 86_400_000;
+function axes(svg, values, minPad, highUp, unit, format) {
+  const w = Math.max(200, svg.clientWidth || $('plot').clientWidth || 320),
+    compact = w < 560;
+  const h = compact ? Math.round(Math.max(290, Math.min(370, w * 0.94))) : 410;
+  const L = unit.startsWith('HR') ? 49 : 42,
+    R = 14,
+    T = 34,
+    B = 32;
+  const start = $('start').value,
+    end = $('end').value;
+  const t0 = Date.parse(start),
+    t1 = Date.parse(end) + chartDay - 1;
+  const points = [];
+  let lo = Infinity,
+    hi = -Infinity;
+  for (const v of values)
+    if (Number.isFinite(v)) {
+      lo = Math.min(lo, v);
+      hi = Math.max(hi, v);
     }
+  // Pick round ticks in seconds, metres per beat, or VDOT units.
+  const target = Math.max(2 * minPad, hi - lo) / (compact ? 5 : 7);
+  const magnitude = 10 ** Math.floor(Math.log10(target));
+  const step = unit.startsWith('Pace')
+    ? [1, 2, 5, 10, 15, 20, 30, 60, 90, 120, 180, 300, 600].find((n) => n >= target) || Math.ceil(target / 60) * 60
+    : [1, 2, 2.5, 5, 10].find((n) => n * magnitude >= target) * magnitude;
+  const pad = Math.max(minPad, (hi - lo) * 0.05);
+  lo = Math.floor((lo - pad) / step) * step;
+  hi = Math.ceil((hi + pad) / step) * step;
+  // Plot the athlete's local clock consistently, including across DST changes.
+  const localTime = (d) => Date.parse(d.length === 10 ? d : d.replace(/(Z|[+-]\d{2}:?\d{2})$/, '') + 'Z');
+  const x = (d) => L + 7 + (((typeof d === 'number' ? d : localTime(d)) - t0) / (t1 - t0)) * (w - L - R - 14);
+  const y = (p) => T + ((highUp ? hi - p : p - lo) / (hi - lo)) * (h - T - B);
+  const labels = { fill: '#a3b3c6', 'font-size': compact ? 11 : 12 };
+  svg.style.height = h + 'px';
+  svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+  for (let i = 0; i <= Math.round((hi - lo) / step); i++) {
+    const p = lo + step * i,
+      yy = y(p);
+    svg.append(
+      node('line', { x1: L, y1: yy, x2: w - R, y2: yy, stroke: '#2b3847', 'stroke-dasharray': '3 4' }),
+      node('text', { ...labels, x: L - 8, y: yy + 4, 'text-anchor': 'end' }, format(p))
+    );
+  }
+  const days = Math.round((t1 - t0) / chartDay);
+  const ticks = Math.min(days, Math.max(2, Math.min(9, Math.floor((w - L - R) / 70))));
+  const dateOptions =
+    days < ticks * 32
+      ? { day: 'numeric', month: 'short' }
+      : start.slice(0, 4) === end.slice(0, 4)
+        ? { month: 'short' }
+        : { month: 'short', year: '2-digit' };
+  const dateLabel = new Intl.DateTimeFormat('en-GB', { ...dateOptions, timeZone: 'UTC' });
+  for (let i = 0; i < ticks; i++) {
+    const d = ticks === 1 ? (t0 + t1) / 2 : t0 + ((t1 - t0) * i) / (ticks - 1);
+    svg.append(
+      node(
+        'text',
+        {
+          ...labels,
+          x: x(d),
+          y: h - 7,
+          'text-anchor': ticks === 1 ? 'middle' : i === 0 ? 'start' : i === ticks - 1 ? 'end' : 'middle'
+        },
+        dateLabel.format(d).replace(/ (\d\d)$/, ' ’$1')
+      )
+    );
+  }
+  svg.append(
+    node('text', { ...labels, x: L, y: 13 }, unit),
+    node(
+      'text',
+      { ...labels, x: w - R, y: 13, 'text-anchor': 'end' },
+      unit.startsWith('Pace') ? 'Faster ↑' : 'Higher ↑'
+    )
+  );
+  let selection, active;
+  function select(p, e) {
+    selection?.remove();
+    selection = node('g', { 'pointer-events': 'none' });
+    selection.append(
+      node('line', {
+        x1: p.x,
+        y1: T,
+        x2: p.x,
+        y2: h - B,
+        stroke: '#d6e3f7',
+        'stroke-dasharray': '4 4',
+        opacity: 0.5
+      }),
+      node('circle', { cx: p.x, cy: p.y, r: 9, fill: 'none', stroke: '#f2f2f2', 'stroke-width': 1.5 })
+    );
+    svg.append(selection);
+    if (!p.row.prediction) inspect(p.row);
+    else $('detail').replaceChildren();
+    showTip(p.row, e);
+  }
+  function nearest(e) {
+    const rect = svg.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) * w) / rect.width,
+      py = ((e.clientY - rect.top) * h) / rect.height;
+    let best,
+      distance = 24 ** 2;
+    for (const p of points) {
+      const delta = (p.x - px) ** 2 + (p.y - py) ** 2 + (p.row.prediction ? 36 : 0);
+      if (delta < distance) {
+        distance = delta;
+        best = p;
+      }
+    }
+    return best;
+  }
+  svg.onclick = (e) => {
+    const p = nearest(e);
+    if (p) select(p, e);
+    else {
+      selection?.remove();
+      $('tooltip').style.display = 'none';
+    }
+  };
+  svg.onpointermove = (e) => {
+    if (e.pointerType === 'touch' || compact) return;
+    const p = nearest(e);
+    if (p === active) return;
+    active = p;
+    if (p) showTip(p.row, e);
+    else hideTipSoon();
+  };
+  svg.onpointerleave = (e) => {
+    active = null;
+    if (e.pointerType !== 'touch' && !compact) hideTipSoon();
+  };
+  function point(row, px, py, label, { prediction = false } = {}) {
+    points.push({ row, x: px, y: py });
+    if (prediction) return;
+    const hit = node('circle', {
+      cx: px,
+      cy: py,
+      r: 12,
+      fill: 'transparent',
+      cursor: 'pointer',
+      'aria-label': label
+    });
     return hit;
   }
-  return {x,y,point,compact,w};
+  return { x, y, point, compact, w };
 }
-function chartReset(svg,hasPoints) {
-  svg.replaceChildren();svg.onclick=null;
-  svg.toggleAttribute('hidden',!hasPoints);
-  $('empty').hidden=hasPoints;
-  $('tapHint').hidden=!hasPoints;
-  $('tooltip').style.display='none';
+function chartReset(svg, hasPoints) {
+  svg.replaceChildren();
+  svg.onclick = svg.onpointermove = svg.onpointerleave = null;
+  svg.toggleAttribute('hidden', !hasPoints);
+  $('empty').hidden = hasPoints;
+  $('tapHint').hidden = !hasPoints;
+  $('tooltip').style.display = 'none';
 }
-function draw(){if(mode==='predict'){renderPrediction();return}if(mode==='race'){drawRaces();return}calc();$('metricControl').hidden=!hasMetric(mode);if(hasMetric(mode)){$('chartNote').textContent=mode==='easy'?(isEfficiency()?easyEfficiencyNote:easyPaceNote):(isEfficiency()?efficiencyNote:subtNote);$('valueHeader').textContent=isEfficiency()?'HR Efficiency (m/beat)':'Mean pace';$('extraHeader').textContent=isEfficiency()?'Rolling efficiency':'Rolling pace';$('chart').setAttribute('aria-label',isEfficiency()?'HR efficiency and rolling mean against date':'Workout pace and rolling mean against date')}[...$('legend').children].forEach((el,i)=>el.hidden=mode==='easy'?i!==3:isEfficiency()?i>=3:i===3);let a=visible(),races=mode==='subt'&&!isEfficiency()?(data?.race_rows||[]).filter(r=>r.date.slice(0,10)>=$('start').value&&r.date.slice(0,10)<=$('end').value&&$('kind'+kinds.indexOf(r.kind)).checked&&Number.isFinite(racePace(r))):[],svg=$('chart');chartReset(svg,!!(a.length||races.length));$('tableTitle').textContent=`Workouts (${a.length})`;$('rows').replaceChildren();for(let r of [...a].reverse()){let tr=document.createElement('tr');[r.date.slice(0,10),r.kind+(indoorWorkout(r)?' · Indoor':''),r.kind==='Easy runs'?(r.seconds/60).toFixed(1)+' min':r.intervals.length,metricFormat(r.pace),metricFormat(r.rolling)].forEach(t=>{let td=document.createElement('td');td.textContent=t;tr.append(td)});let td=document.createElement('td'),b=document.createElement('button');b.textContent='Inspect';b.onclick=()=>inspect(r);td.append(b);if(mode==='subt'&&indoorWorkout(r)){const edit=document.createElement('button');edit.textContent='Correct FIT';edit.style.marginLeft='8px';edit.onclick=()=>{inspect(r);$('detail').scrollIntoView({behavior:'smooth',block:'start'})};td.append(edit)}tr.append(td);$('rows').append(tr)}
-if(!a.length&&!races.length){$('empty').textContent=data?(isEfficiency()?(mode==='easy'?'No easy runs with valid whole-run pace and heart rate in this date range.':'No eligible HR-efficiency workouts: at least two WORK reps and valid HR for every rep after the first are required.'):'No matching workouts in this date range. Change the dates or refresh.'):'Load your workouts to see the year in context. No synthetic history is shown.';return}
-const {x,y,point}=axes(svg,[...a.flatMap(r=>[r.minPace,r.maxPace,r.pace,r.rolling]),...races.map(racePace)],isEfficiency()?.01:3,isEfficiency(),isEfficiency()?'HR efficiency (m/beat)':'Pace (min/km)',metricFormat);
-for(const [i,k] of kinds.entries()) {
-  const group=a.filter(r=>r.kind===k),line=group.filter(r=>r.rolling!=null);
-  if(line.length) svg.append(node('path',{d:line.map((r,j)=>(j?'L':'M')+x(r.date)+','+y(r.rolling)).join(' '),stroke:colors[i],'stroke-width':2,fill:'none'}));
-  for(const r of group) {
-    const xx=x(r.date),yy=y(r.pace),y0=y(r.minPace),y1=y(r.maxPace);
-    if(r.kind!=='Easy runs'&&(!isEfficiency()||r.efficiencyRange)) svg.append(node('path',{class:isEfficiency()?'efficiencyRange':'paceRange',d:'M'+xx+','+y0+'V'+y1+'M'+(xx-4)+','+y0+'H'+(xx+4)+'M'+(xx-4)+','+y1+'H'+(xx+4),stroke:colors[i],'stroke-width':1.5,opacity:.55,fill:'none','pointer-events':'none'}));
-    svg.append(node('circle',{cx:xx,cy:yy,r:5,fill:colors[i],stroke:'#111111','stroke-width':1.5}),point(r,xx,yy,r.kind+' · '+r.date.slice(0,10)+' · '+metricFormat(r.pace)+(isEfficiency()?' m/beat':'/km')));
+function draw() {
+  if (!configureChart()) return;
+  if (mode === 'predict') {
+    renderPrediction();
+    return;
+  }
+  if (mode === 'race') {
+    drawRaces();
+    return;
+  }
+  calc();
+  $('metricControl').hidden = !hasMetric(mode);
+  if (hasMetric(mode)) {
+    $('chartNote').textContent =
+      mode === 'easy'
+        ? isEfficiency()
+          ? easyEfficiencyNote
+          : easyPaceNote
+        : isEfficiency()
+          ? efficiencyNote
+          : subtNote;
+    $('valueHeader').textContent = isEfficiency() ? 'HR Efficiency (m/beat)' : 'Mean pace';
+    $('extraHeader').textContent = isEfficiency() ? 'Rolling efficiency' : 'Rolling pace';
+    $('chart').setAttribute(
+      'aria-label',
+      isEfficiency() ? 'HR efficiency and rolling mean against date' : 'Workout pace and rolling mean against date'
+    );
+  }
+  [...$('legend').children].forEach(
+    (el, i) =>
+      (el.hidden = mode === 'easy' ? i !== 3 : i === 3 || (i > 3 && (isEfficiency() || !$('overlay').checked)))
+  );
+  let a = visible(),
+    races =
+      mode === 'subt' && !isEfficiency() && $('overlay').checked
+        ? (data?.race_rows || []).filter(
+            (r) =>
+              r.date.slice(0, 10) >= $('start').value &&
+              r.date.slice(0, 10) <= $('end').value &&
+              $('kind' + kinds.indexOf(r.kind)).checked &&
+              Number.isFinite(racePace(r))
+          )
+        : [],
+    svg = $('chart');
+  chartReset(svg, !!(a.length || races.length));
+  $('tableTitle').textContent = `Workouts (${a.length})`;
+  $('rows').replaceChildren();
+  for (let r of [...a].reverse()) {
+    let tr = document.createElement('tr');
+    [
+      r.date.slice(0, 10),
+      r.kind + (indoorWorkout(r) ? ' · Indoor' : ''),
+      r.kind === 'Easy runs' ? (r.seconds / 60).toFixed(1) + ' min' : r.intervals.length,
+      metricFormat(r.pace),
+      metricFormat(r.rolling)
+    ].forEach((t) => {
+      let td = document.createElement('td');
+      td.textContent = t;
+      tr.append(td);
+    });
+    let td = document.createElement('td'),
+      b = document.createElement('button');
+    b.textContent = 'Inspect';
+    b.onclick = () => {
+      inspect(r);
+      $('detail').scrollIntoView({ block: 'nearest' });
+    };
+    td.append(b);
+    if (mode === 'subt' && indoorWorkout(r)) {
+      const edit = document.createElement('button');
+      edit.textContent = 'Correct FIT';
+      edit.style.marginLeft = '8px';
+      edit.onclick = () => {
+        inspect(r);
+        $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      td.append(edit);
+    }
+    tr.append(td);
+    $('rows').append(tr);
+  }
+  $('csv').disabled = !a.length;
+  if (!data) {
+    $('empty').innerHTML =
+      '<svg viewBox="0 0 80 36" width="80" height="36" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 30 25 16 42 23 73 5"/><g fill="#121a24"><circle cx="4" cy="30" r="3"/><circle cx="25" cy="16" r="3"/><circle cx="42" cy="23" r="3"/><circle cx="73" cy="5" r="3"/></g></svg><strong>See your progress</strong>Load workouts or view the example to explore the chart.';
+    return;
+  }
+  if (!a.length && !races.length) {
+    $('empty').textContent = isEfficiency()
+      ? mode === 'easy'
+        ? 'No easy runs with valid whole-run pace and heart rate in this date range.'
+        : 'No eligible HR-efficiency workouts: at least two WORK reps and valid HR for every rep after the first are required.'
+      : 'No matching workouts in this date range. Change the dates or refresh.';
+    return;
+  }
+  const { x, y, point, compact } = axes(
+    svg,
+    [
+      ...a.flatMap((r) => ($('spread').checked ? [r.minPace, r.maxPace, r.pace, r.rolling] : [r.pace, r.rolling])),
+      ...races.map(racePace)
+    ],
+    isEfficiency() ? 0.01 : 3,
+    isEfficiency(),
+    isEfficiency() ? 'HR efficiency (m/beat)' : 'Pace (min/km)',
+    metricFormat
+  );
+  for (const [i, k] of kinds.entries()) {
+    const group = a.filter((r) => r.kind === k),
+      line = group.filter((r) => r.rolling != null);
+    if (line.length)
+      svg.append(
+        node('path', {
+          d: line.map((r, j) => (j ? 'L' : 'M') + x(r.date) + ',' + y(r.rolling)).join(' '),
+          stroke: colors[i],
+          'stroke-width': 2.6,
+          'stroke-linejoin': 'round',
+          'stroke-linecap': 'round',
+          fill: 'none'
+        })
+      );
+    for (const r of group) {
+      const xx = x(r.date),
+        yy = y(r.pace),
+        y0 = y(r.minPace),
+        y1 = y(r.maxPace);
+      if ($('spread').checked && r.kind !== 'Easy runs' && (!isEfficiency() || r.efficiencyRange))
+        svg.append(
+          node('path', {
+            class: isEfficiency() ? 'efficiencyRange' : 'paceRange',
+            d:
+              'M' +
+              xx +
+              ',' +
+              y0 +
+              'V' +
+              y1 +
+              'M' +
+              (xx - 4) +
+              ',' +
+              y0 +
+              'H' +
+              (xx + 4) +
+              'M' +
+              (xx - 4) +
+              ',' +
+              y1 +
+              'H' +
+              (xx + 4),
+            stroke: colors[i],
+            'stroke-width': 1.25,
+            opacity: 0.45,
+            fill: 'none',
+            'pointer-events': 'none'
+          })
+        );
+      svg.append(
+        node('circle', {
+          cx: xx,
+          cy: yy,
+          r: group.length > 30 && compact ? 3.5 : 5,
+          fill: colors[i],
+          stroke: '#121a24',
+          'stroke-width': 1.5
+        }),
+        point(
+          r,
+          xx,
+          yy,
+          r.kind +
+            ' · ' +
+            r.date.slice(0, 10) +
+            ' · ' +
+            metricFormat(r.pace) +
+            (isEfficiency() ? ' m/beat' : '/km')
+        )
+      );
+    }
+  }
+  for (const r of races) {
+    const xx = x(r.date),
+      yy = y(racePace(r));
+    svg.append(
+      raceMarker(r.kind, xx, yy),
+      point(r, xx, yy, r.kind + ' · ' + r.date.slice(0, 10) + ' · ' + fmt(racePace(r)) + '/km')
+    );
   }
 }
-for(const r of races){const xx=x(r.date),yy=y(racePace(r));svg.append(raceMarker(r.kind,xx,yy),point(r,xx,yy,r.kind+' · '+r.date.slice(0,10)+' · '+fmt(racePace(r))+'/km'));}
+
+function efficiencyDescription(r) {
+  return `${r.kind} · ${r.date.slice(0, 10)}\nHR Efficiency: ${r.efficiency.toFixed(3)} m/beat${
+    r.efficiencyRange
+      ? `
+Rep range: ${r.efficiencyRange.min.toFixed(3)}–${r.efficiencyRange.max.toFixed(3)} m/beat`
+      : ''
+  }\nRolling (${r.rollingCount} workouts): ${r.rolling.toFixed(3)} m/beat\n${r.kind === 'Easy runs' ? `Moving time: ${(r.seconds / 60).toFixed(1)} min` : `Excluding rep 1: ${r.efficiencyStats.count} reps`}\nMean pace: ${fmt(r.efficiencyStats.pace)}/km · Mean HR: ${r.efficiencyStats.hr.toFixed(1)} bpm`;
+}
+let tipTimer;
+function hideTipSoon() {
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(() => {
+    $('tooltip').style.display = 'none';
+  }, 400);
+}
+$('tooltip').onpointerenter = () => clearTimeout(tipTimer);
+$('tooltip').onpointerleave = hideTipSoon;
+$('tooltip').onfocusin = () => clearTimeout(tipTimer);
+$('tooltip').onfocusout = hideTipSoon;
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('tooltip').style.display = 'none';
+});
+function showTip(r, e) {
+  clearTimeout(tipTimer);
+  let tt = $('tooltip');
+  tt.replaceChildren();
+  let text = document.createElement('div');
+  text.textContent =
+    r.efficiency != null
+      ? efficiencyDescription(r)
+      : r.vdot != null
+        ? raceDescription(r)
+        : `${r.kind} · ${r.date.slice(0, 10)}\n${r.kind === 'Easy runs' ? `${(r.seconds / 60).toFixed(1)} min · ${r.hr.toFixed(0)} bpm` : `${r.intervals.length} reps`} · ${fmt(r.pace)}/km${r.kind === 'Easy runs' ? '' : `\nRange: ${fmt(r.minPace)}–${fmt(r.maxPace)}/km`}\nRolling (${r.rollingCount} workouts): ${fmt(r.rolling)}/km`;
+  let link = document.createElement(data?.demo ? 'span' : 'a');
+  link.href = 'https://intervals.icu/activities/' + encodeURIComponent(r.id);
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.textContent = 'Open workout ↗';
+  tt.append(text);
+  if (!r.prediction && !data?.demo) tt.append(link);
+  const close = document.createElement('button');
+  close.className = 'tipClose';
+  close.textContent = 'Dismiss';
+  close.onclick = () => (tt.style.display = 'none');
+  tt.append(close);
+  tt.style.display = 'block';
+  let rect = tt.getBoundingClientRect();
+  tt.style.left = Math.max(8, Math.min(e.clientX + 12, innerWidth - rect.width - 8)) + 'px';
+  tt.style.top = Math.max(8, Math.min(e.clientY + 12, innerHeight - rect.height - 8)) + 'px';
 }
 
-function efficiencyDescription(r){return `${r.kind} · ${r.date.slice(0,10)}\nHR Efficiency: ${r.efficiency.toFixed(3)} m/beat${r.efficiencyRange?`
-Rep range: ${r.efficiencyRange.min.toFixed(3)}–${r.efficiencyRange.max.toFixed(3)} m/beat`:''}\nRolling (${r.rollingCount} workouts): ${r.rolling.toFixed(3)} m/beat\n${r.kind==='Easy runs'?`Moving time: ${(r.seconds/60).toFixed(1)} min`:`Excluding rep 1: ${r.efficiencyStats.count} reps`}\nMean pace: ${fmt(r.efficiencyStats.pace)}/km · Mean HR: ${r.efficiencyStats.hr.toFixed(1)} bpm`}
-let tipTimer;
-function hideTipSoon(){clearTimeout(tipTimer);tipTimer=setTimeout(()=>{$('tooltip').style.display='none'},400)}
-$('tooltip').onpointerenter=()=>clearTimeout(tipTimer);
-$('tooltip').onpointerleave=hideTipSoon;
-$('tooltip').onfocusin=()=>clearTimeout(tipTimer);
-$('tooltip').onfocusout=hideTipSoon;
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('tooltip').style.display='none'});
-function showTip(r,e){clearTimeout(tipTimer);let tt=$('tooltip');tt.replaceChildren();let text=document.createElement('div');text.textContent=r.efficiency!=null?efficiencyDescription(r):r.vdot!=null?raceDescription(r):`${r.kind} · ${r.date.slice(0,10)}\n${r.kind==='Easy runs'?`${(r.seconds/60).toFixed(1)} min · ${r.hr.toFixed(0)} bpm`:`${r.intervals.length} reps`} · ${fmt(r.pace)}/km${r.kind==='Easy runs'?'':`\nRange: ${fmt(r.minPace)}–${fmt(r.maxPace)}/km`}\nRolling (${r.rollingCount} workouts): ${fmt(r.rolling)}/km`;let link=document.createElement('a');link.href='https://intervals.icu/activities/'+encodeURIComponent(r.id);link.target='_blank';link.rel='noopener';link.textContent='Open workout ↗';tt.append(text);if(!r.prediction&&!data?.demo)tt.append(link);const close=document.createElement('button');close.className='tipClose';close.textContent='Dismiss';close.onclick=()=>tt.style.display='none';tt.append(close);tt.style.display='block';let rect=tt.getBoundingClientRect();tt.style.left=Math.max(8,Math.min(e.clientX+12,innerWidth-rect.width-8))+'px';tt.style.top=Math.max(8,Math.min(e.clientY+12,innerHeight-rect.height-8))+'px'}
-
-const indoorWorkout=r=>r.indoor===true||String(r.activity_type||r.type||'').replace(/[\s_-]+/g,'').toLowerCase()==='virtualrun'||r.trainer===true;
-function inspect(r){selected=r;$('detail').replaceChildren();let h=document.createElement('h3');h.textContent=r.efficiency!=null?`${r.kind} · ${r.date.slice(0,10)} · ${r.efficiency.toFixed(3)} m/beat`:r.vdot!=null?`${r.kind} · ${r.date.slice(0,10)} · VDOT ${r.vdot.toFixed(1)}`:`${r.kind} · ${r.date.slice(0,10)} · ${fmt(r.pace)}/km`;let p=document.createElement('p');p.textContent=r.name+(indoorWorkout(r)?' · Indoor'+(r.activity_type?' · '+r.activity_type:''):'');let a=document.createElement('a');a.href='https://intervals.icu/activities/'+encodeURIComponent(r.id);a.target='_blank';a.rel='noopener';a.textContent='Open in Intervals.icu';let t=document.createElement('p');if(r.efficiency!=null)t.className='efficiencyDetail';t.textContent=r.efficiency!=null?efficiencyDescription(r)+(r.kind==='Easy runs'?'':'\nAll WORK interval paces: '+r.intervals.map(i=>fmt(i.pace)).join(' · ')):r.vdot!=null?raceDescription(r):r.kind==='Easy runs'?`Whole-run pace: ${fmt(r.pace)}/km · Moving time: ${(r.seconds/60).toFixed(1)} min · Average HR: ${r.hr.toFixed(1)} bpm`:'Work interval paces: '+r.intervals.map(i=>fmt(i.pace)).join(' · ')+` min/km. Unrounded mean: ${r.pace.toFixed(2)} sec/km.`;$('detail').append(h,p,...(data?.demo?[]:[a]),t);if(mode==='subt'&&indoorWorkout(r)&&r.intervals?.length)renderFitEditor(r)}
+const indoorWorkout = (r) =>
+  r.indoor === true ||
+  String(r.activity_type || r.type || '')
+    .replace(/[\s_-]+/g, '')
+    .toLowerCase() === 'virtualrun' ||
+  r.trainer === true;
+function inspect(r) {
+  selected = r;
+  $('detail').replaceChildren();
+  let h = document.createElement('h3');
+  h.textContent =
+    r.efficiency != null
+      ? `${r.kind} · ${r.date.slice(0, 10)} · ${r.efficiency.toFixed(3)} m/beat`
+      : r.vdot != null
+        ? `${r.kind} · ${r.date.slice(0, 10)} · VDOT ${r.vdot.toFixed(1)}`
+        : `${r.kind} · ${r.date.slice(0, 10)} · ${fmt(r.pace)}/km`;
+  let p = document.createElement('p');
+  p.textContent =
+    r.name + (indoorWorkout(r) ? ' · Indoor' + (r.activity_type ? ' · ' + r.activity_type : '') : '');
+  let a = document.createElement('a');
+  a.href = 'https://intervals.icu/activities/' + encodeURIComponent(r.id);
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.textContent = 'Open in Intervals.icu';
+  let t = document.createElement('p');
+  if (r.efficiency != null) t.className = 'efficiencyDetail';
+  t.textContent =
+    r.efficiency != null
+      ? efficiencyDescription(r) +
+        (r.kind === 'Easy runs'
+          ? ''
+          : '\nAll WORK interval paces: ' + r.intervals.map((i) => fmt(i.pace)).join(' · '))
+      : r.vdot != null
+        ? raceDescription(r)
+        : r.kind === 'Easy runs'
+          ? `Whole-run pace: ${fmt(r.pace)}/km · Moving time: ${(r.seconds / 60).toFixed(1)} min · Average HR: ${r.hr.toFixed(1)} bpm`
+          : 'Work interval paces: ' +
+            r.intervals.map((i) => fmt(i.pace)).join(' · ') +
+            ` min/km. Unrounded mean: ${r.pace.toFixed(2)} sec/km.`;
+  $('detail').append(h, p, ...(data?.demo ? [] : [a]), t);
+  if (mode === 'subt' && indoorWorkout(r) && r.intervals?.length) renderFitEditor(r);
+}
 
 function renderFitEditor(r){
 const box=document.createElement('section'),heading=document.createElement('h3');heading.textContent='Correct indoor interval pace · FIT file';box.append(heading);
@@ -591,40 +1305,234 @@ button.onclick=async()=>{result.replaceChildren();try{const edits=inputs.filter(
 $('detail').append(box)
 }
 
-function renderCoverage(){
-  const rows=data?.coverage??[];
-  $('syncCoverage').hidden=!rows.length;
+function renderCoverage() {
+  const rows = data?.coverage ?? [];
+  $('syncCoverage').hidden = !rows.length;
   $('coverageRows').replaceChildren();
-  for(const m of rows){
-    const tr=document.createElement('tr');
-    for(const value of [m.from+' → '+m.through,m.received,m.runs,m.withoutType,m.subt,m.easy,m.races]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+  for (const m of rows) {
+    const tr = document.createElement('tr');
+    for (const value of [m.from + ' → ' + m.through, m.received, m.runs, m.withoutType, m.subt, m.easy, m.races]) {
+      const td = document.createElement('td');
+      td.textContent = value;
+      tr.append(td);
+    }
     $('coverageRows').append(tr);
   }
 }
-function update(){$('prediction').hidden=true;renderCoverage();if(data){$('warnings').textContent=(data.warnings||[]).join('\n')||'No exclusions reported.';$('status').textContent=`${data.demo?'Synthetic example — no API data loaded.':`Loaded ${data.rows.length} sub-threshold workouts and ${(data.easy_rows||[]).length} easy runs and ${(data.race_rows||[]).length} races for ${data.start} to ${data.end}${data.historyStart&&data.historyStart<data.start?' (plus prior history)':''}.${data.activityCount!=null?' Checked '+data.activityCount+' activities.':''}${data.warnings?.length?' See data checks for exclusions.':''}`} ${data.fetched?'Fetched '+data.fetched:''}`}draw()}
+function dateRangeValid() {
+  return $('start').validity.valid && $('end').validity.valid && $('start').value <= $('end').value;
+}
+function filterStart(months) {
+  if (!months) return data.start;
+  const end = new Date(data.end);
+  end.setUTCDate(end.getUTCDate() + 1);
+  const day = end.getUTCDate();
+  end.setUTCMonth(end.getUTCMonth() - months, 1);
+  const lastDay = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
+  end.setUTCDate(Math.min(day, lastDay));
+  const start = end.toISOString().slice(0, 10);
+  return start < data.start ? data.start : start;
+}
+function configureChart() {
+  const valid = dateRangeValid(),
+    start = $('start').value,
+    end = $('end').value;
+  const outside = data && (start < (data.historyStart || data.start) || end > data.end);
+  $('rangeWarning').textContent = !valid
+    ? 'Choose dates between 2000 and today, with From no later than Through.'
+    : outside
+      ? 'Some dates are outside the loaded history.' + ($('sync') ? ' Load workouts to include them.' : '')
+      : '';
 
-const raceTime=s=>{s=Math.round(s);return (s>=3600?Math.floor(s/3600)+':':'')+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-const equivalentPaces=vdot=>[[5000,'5k'],[10000,'10k'],[21097.5,'HM'],[42195,'Marathon']].map(([d,label])=>{let seconds=timeForVDOT(d,vdot);return `${label}: ${fmt(seconds/(d/1000))}/km · ${raceTime(seconds)}`}).join('\n');
-const raceDescription=r=>(r.prediction?`Prediction · ${r.date.slice(0,10)}\nVDOT ${r.vdot.toFixed(2)}\n${r.calibrated?'Race Day Factor '+percent(r.factor):'No adjustment: no prior eligible races'}`:`${r.kind} · ${r.date.slice(0,10)}\nVDOT ${r.vdot.toFixed(2)} (ideal-temp) · Recorded VDOT ${(r.observed_vdot??r.vdot).toFixed(2)}\nAverage race pace ${fmt(racePace(r))}/km (elapsed time / race distance)\nElapsed ${raceTime(r.seconds)} → Ideal ${raceTime(r.ideal_seconds??r.seconds)}\n${r.temperature==null?'Temperature unavailable — unchanged':`${r.temperature.toFixed(1)}°C · ${r.temperature_source} · heat penalty ${((r.heat_penalty||0)*100).toFixed(2)}%`}\nRecorded ${(r.recorded_distance/1000).toFixed(3)} km → ${(r.race_distance/1000).toFixed(1)} km\n${r.race_source}`)+'\n'+equivalentPaces(r.vdot);
+  $('range').hidden = !data;
+  if (data)
+    for (const button of $('range').children) {
+      const months = Number(button.dataset.months),
+        from = filterStart(months);
+      button.disabled = !!months && from === data.start;
+      button.setAttribute('aria-pressed', String(!button.disabled && start === from && end === data.end));
+    }
+  $('spreadControl').hidden = mode !== 'subt';
+  $('overlayControl').hidden = mode !== 'subt' || isEfficiency();
+  $('lineKey').textContent = mode === 'race' ? 'Predicted VDOT' : $('window').value + '-run mean';
+  $('heading').textContent =
+    mode === 'predict'
+      ? 'Race predictor'
+      : mode === 'race'
+        ? 'Race performance'
+        : isEfficiency()
+          ? 'HR efficiency'
+          : 'Pace progression';
+  $('subtitle').textContent = {
+    subt: 'Sub-threshold sessions · WORK intervals only',
+    easy: 'Easy runs · Over 40 min and below 140 bpm',
+    race: 'Race VDOT adjusted for temperature',
+    predict: 'Race times based on your five latest sessions'
+  }[mode];
+  $('csv').hidden = mode === 'predict' || !data;
+  $('demo')?.toggleAttribute('hidden', !!data && !data.demo);
+  $('export').hidden = !data;
+  $('export').disabled = !valid || !!$('sync')?.disabled;
+  if (!valid) {
+    chartReset($('chart'), false);
+    $('rows').replaceChildren();
+    $('tableTitle').textContent = 'Workouts';
+    $('empty').textContent = 'Check the dates above.';
+    $('prediction').replaceChildren();
+    $('csv').disabled = true;
+  }
+  return valid;
+}
+function showSource(open) {
+  if (!$('connection')) return;
+  $('connection').hidden = !open;
+  $('source').setAttribute('aria-expanded', String(open));
+}
+function resetInspection() {
+  selected = null;
+  $('detail').replaceChildren();
+  $('tooltip').style.display = 'none';
+}
+function update() {
+  resetInspection();
+  $('prediction').hidden = true;
+  renderCoverage();
+  $('warnings').textContent = data?.warnings?.join('\n') || 'No exclusions reported.';
+  $('status').toggleAttribute('data-alert', !!data?.incomplete);
+  $('checks').querySelector('summary').textContent =
+    'Matching, calculation & data checks' + (data?.warnings?.length ? ' (' + data.warnings.length + ')' : '');
+  if (data) {
+    const selectedCount = (rows) =>
+      (rows || []).filter((r) => r.date.slice(0, 10) >= data.start && r.date.slice(0, 10) <= data.end).length;
+    const summary =
+      selectedCount(data.rows) +
+      ' sub-threshold · ' +
+      selectedCount(data.easy_rows) +
+      ' easy · ' +
+      selectedCount(data.race_rows) +
+      ' races';
+    $('status').textContent = data.demo
+      ? 'Example data · Synthetic workouts'
+      : (data.incomplete ? 'Incomplete sync · ' : '') +
+        summary +
+        ' · ' +
+        data.start +
+        ' – ' +
+        data.end +
+        (data.historyStart < data.start ? ' · Prior history from ' + data.historyStart : '') +
+        (data.warnings?.length ? ' · ' + data.warnings.length + ' data checks below' : '');
+    if ($('sync')) $('sync').textContent = data.demo ? 'Load workouts' : 'Refresh workouts';
+  }
+  draw();
+}
 
-function drawRaces(){[...$('legend').children].forEach((el,i)=>el.hidden=i<4);let a=visible(),predicted=predictionHistory(data?.rows||[],data?.race_rows||[],$('start').value,$('end').value),svg=$('chart');chartReset(svg,!!(a.length||predicted.length));svg.setAttribute('aria-label','Race VDOT against date, higher is better');$('tableTitle').textContent=`Races (${a.length})`;$('rows').replaceChildren();for(let r of [...a].reverse()){let tr=document.createElement('tr');[r.date.slice(0,10),r.kind,raceTime(r.seconds),r.vdot.toFixed(2),r.temperature==null?'Unavailable':r.temperature.toFixed(1)+'°C'].forEach(t=>{let td=document.createElement('td');td.textContent=t;tr.append(td)});let td=document.createElement('td'),b=document.createElement('button');b.textContent='Inspect';b.onclick=()=>inspect(r);td.append(b);tr.append(td);$('rows').append(tr)}if(!a.length&&!predicted.length){$('empty').textContent='No qualifying races or five-workout prediction history. Refresh data, check the date range, and mark completed races as Race in Intervals.icu. Only distances within 5% of 5k, 10k, 21.1k or 42.2k are included.';return}
-const {x,y,point,compact,w}=axes(svg,[...a,...predicted].map(r=>r.vdot),1,true,'VDOT (ideal temperature)',v=>v.toFixed(1));
-if(predicted.length){
-  for(const r of predicted) point(r,x(r.date),y(r.vdot),'',{prediction:true});
-  const path=predicted.map((r,i)=>(i?'L':'M')+x(r.date)+','+y(r.vdot)).join(' ');
-  svg.append(node('path',{d:path,fill:'none',stroke:'#ededed','stroke-width':2.5}));
-  if(!compact){
-    const hover=node('path',{d:path,fill:'none',stroke:'transparent','stroke-width':18,'pointer-events':'stroke',cursor:'pointer'});
-    const reveal=e=>{if(e.pointerType==='touch')return;const box=svg.getBoundingClientRect(),px=(e.clientX-box.left)*w/box.width;showTip(predicted.reduce((best,r)=>Math.abs(x(r.date)-px)<Math.abs(x(best.date)-px)?r:best,predicted[0]),e);};
-    hover.onpointermove=reveal;hover.onclick=reveal;hover.onpointerleave=e=>{if(e.pointerType!=='touch') hideTipSoon();};svg.append(hover);
+const raceTime = (s) => {
+  s = Math.round(s);
+  return (
+    (s >= 3600 ? Math.floor(s / 3600) + ':' : '') +
+    String(Math.floor((s % 3600) / 60)).padStart(2, '0') +
+    ':' +
+    String(s % 60).padStart(2, '0')
+  );
+};
+const equivalentPaces = (vdot) =>
+  [
+    [5000, '5k'],
+    [10000, '10k'],
+    [21097.5, 'HM'],
+    [42195, 'Marathon']
+  ]
+    .map(([d, label]) => {
+      let seconds = timeForVDOT(d, vdot);
+      return `${label}: ${fmt(seconds / (d / 1000))}/km · ${raceTime(seconds)}`;
+    })
+    .join('\n');
+const raceDescription = (r) =>
+  (r.prediction
+    ? `Prediction · ${r.date.slice(0, 10)}\nVDOT ${r.vdot.toFixed(2)}\n${r.calibrated ? 'Race Day Factor ' + percent(r.factor) : 'No adjustment: no prior eligible races'}`
+    : `${r.kind} · ${r.date.slice(0, 10)}\nVDOT ${r.vdot.toFixed(2)} (ideal-temp) · Recorded VDOT ${(r.observed_vdot ?? r.vdot).toFixed(2)}\nAverage race pace ${fmt(racePace(r))}/km (elapsed time / race distance)\nElapsed ${raceTime(r.seconds)} → Ideal ${raceTime(r.ideal_seconds ?? r.seconds)}\n${r.temperature == null ? 'Temperature unavailable — unchanged' : `${r.temperature.toFixed(1)}°C · ${r.temperature_source} · heat penalty ${((r.heat_penalty || 0) * 100).toFixed(2)}%`}\nRecorded ${(r.recorded_distance / 1000).toFixed(3)} km → ${(r.race_distance / 1000).toFixed(1)} km\n${r.race_source}`) +
+  '\n' +
+  equivalentPaces(r.vdot);
+
+function drawRaces() {
+  [...$('legend').children].forEach((el, i) => (el.hidden = i < 4));
+  let a = visible(),
+    predicted = predictionHistory(
+      data?.rows || [],
+      data?.race_rows || [],
+      [$('start').value, data?.historyStart || data?.start].sort().at(-1),
+      [$('end').value, data?.end].sort()[0]
+    ),
+    svg = $('chart');
+  chartReset(svg, !!(a.length || predicted.length));
+  svg.setAttribute('aria-label', 'Race VDOT against date, higher is better');
+  $('tableTitle').textContent = `Races (${a.length})`;
+  $('rows').replaceChildren();
+  for (let r of [...a].reverse()) {
+    let tr = document.createElement('tr');
+    [
+      r.date.slice(0, 10),
+      r.kind,
+      raceTime(r.seconds),
+      r.vdot.toFixed(2),
+      r.temperature == null ? 'Unavailable' : r.temperature.toFixed(1) + '°C'
+    ].forEach((t) => {
+      let td = document.createElement('td');
+      td.textContent = t;
+      tr.append(td);
+    });
+    let td = document.createElement('td'),
+      b = document.createElement('button');
+    b.textContent = 'Inspect';
+    b.onclick = () => {
+      inspect(r);
+      $('detail').scrollIntoView({ block: 'nearest' });
+    };
+    td.append(b);
+    tr.append(td);
+    $('rows').append(tr);
+  }
+  $('csv').disabled = !a.length;
+  if (!a.length && !predicted.length) {
+    $('empty').textContent =
+      'No qualifying races or five-workout prediction history. Refresh data, check the date range, and mark completed races as Race in Intervals.icu. Only distances within 5% of 5k, 10k, 21.1k or 42.2k are included.';
+    return;
+  }
+  const { x, y, point } = axes(
+    svg,
+    [...a, ...predicted].map((r) => r.vdot),
+    1,
+    true,
+    'VDOT (ideal temperature)',
+    (v) => v.toFixed(1)
+  );
+  if (predicted.length) {
+    for (const r of predicted) point(r, x(r.date), y(r.vdot), '', { prediction: true });
+    const path = predicted.map((r, i) => (i ? 'L' : 'M') + x(r.date) + ',' + y(r.vdot)).join(' ');
+    svg.append(node('path', { d: path, fill: 'none', stroke: '#ededed', 'stroke-width': 2.5 }));
+    if (predicted.length === 1)
+      svg.append(node('circle', { cx: x(predicted[0].date), cy: y(predicted[0].vdot), r: 4, fill: '#edf4fb' }));
+  }
+  for (const r of a) {
+    const xx = x(r.date),
+      yy = y(r.vdot);
+    svg.append(
+      node('circle', {
+        cx: xx,
+        cy: yy,
+        r: 6,
+        fill: colors[kinds.indexOf(r.kind)],
+        stroke: '#121a24',
+        'stroke-width': 1.5
+      }),
+      point(r, xx, yy, raceDescription(r))
+    );
   }
 }
-for(const r of a){const xx=x(r.date),yy=y(r.vdot);svg.append(node('circle',{cx:xx,cy:yy,r:6,fill:colors[kinds.indexOf(r.kind)],stroke:'#111111','stroke-width':1.5}),point(r,xx,yy,raceDescription(r)));}
-}
-
 
 // VDOT uses metres and seconds; equations internally use metres/minute and minutes.
-const predictorDistances={'subT 1k':15000,'subT 2k':21097.5,'subT 3k':30000};
+const predictorDistances = { 'subT 1k': 15000, 'subT 2k': 21097.5, 'subT 3k': 30000 };
+
 function vdotFor(distance,seconds){const t=seconds/60,v=distance/t;return (-4.6+.182258*v+.000104*v*v)/(.8+.1894393*Math.exp(-.012778*t)+.2989558*Math.exp(-.1932605*t))}
 function timeForVDOT(distance,vdot){if(!(vdot>0&&Number.isFinite(vdot)))throw Error('Invalid VDOT');let lo=1,hi=3600;while(vdotFor(distance,hi)>vdot&&hi<604800)hi*=2;if(vdotFor(distance,hi)>vdot)throw Error('VDOT outside supported range');for(let i=0;i<90;i++){let mid=(lo+hi)/2;if(vdotFor(distance,mid)>vdot)lo=mid;else hi=mid}return (lo+hi)/2}
 function predictRaces(rows,end){const unique=new Map();for(let r of rows){if(predictorDistances[r.kind]&&r.date.slice(0,10)<=end&&Number.isFinite(r.pace)&&r.pace>0)unique.set(r.id,r)}const latest=[...unique.values()].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,5).map(r=>({...r,assumedDistance:predictorDistances[r.kind],vdot:vdotFor(predictorDistances[r.kind],r.pace*predictorDistances[r.kind]/1000)}));if(latest.length<5)throw Error(`Need five valid sub-threshold workouts on or before ${end}; found ${latest.length}. Refresh or extend the loaded date range.`);if(latest.some(r=>!Number.isFinite(r.vdot)||r.vdot<=0))throw Error('A selected workout has an invalid implied VDOT. Check its pace.');const ranked=latest.map((r,i)=>({i,v:r.vdot})).sort((a,b)=>a.v-b.v||a.i-b.i);latest[ranked[0].i].excluded='Lowest';latest[ranked[4].i].excluded='Highest';const estimate=latest.filter(r=>!r.excluded).reduce((sum,r)=>sum+r.vdot,0)/3;return {latest,vdot:estimate,predictions:[[5000,'5k'],[10000,'10k'],[21097.5,'Half marathon'],[42195,'Marathon']].map(([distance,label])=>({distance,label,seconds:timeForVDOT(distance,estimate)}))}}
@@ -633,39 +1541,529 @@ function calibrateRaces(rows,races,end){const comparisons=[],unique=new Map();fo
 const percent=x=>(x>=0?'+':'')+(x*100).toFixed(2)+'%';
 
 
-function predictionHistory(rows,races,start,end){const history=[];if(start>end)return history;const comparison=calibrateRaces(rows,races,end).comparisons.filter(r=>r.factor!==undefined);let day=new Date(start+'T00:00:00Z'),last=new Date(end+'T00:00:00Z');for(;day<=last;day.setUTCDate(day.getUTCDate()+1)){const date=day.toISOString().slice(0,10),priorRows=rows.filter(r=>r.date.slice(0,10)<date);try{const raw=predictRaces(priorRows,date).vdot;const latest=comparison.filter(r=>r.race.date.slice(0,10)<date).sort((a,b)=>b.race.date.localeCompare(a.race.date)||b.race.id.localeCompare(a.race.id)).slice(0,5);const calibrated=latest.length>0;const kept=[...latest].sort((a,b)=>a.factor-b.factor).slice(Math.max(0,latest.length-3));const factor=calibrated?kept.reduce((sum,r)=>sum+r.factor,0)/kept.length:0;history.push({date:date+'T00:00:00',vdot:raw*(1+factor),factor,calibrated,prediction:true})}catch{}}return history}
-
-function predictionTable(headings){let wrap=document.createElement('div');wrap.className='scroll';let table=document.createElement('table'),thead=document.createElement('thead'),tr=document.createElement('tr'),tbody=document.createElement('tbody');for(let heading of headings){let th=document.createElement('th');th.textContent=heading;tr.append(th)}thead.append(tr);table.append(thead,tbody);wrap.append(table);$('prediction').append(wrap);return tbody}
-function predictionRow(body,values){let tr=document.createElement('tr');for(let value of values){let td=document.createElement('td');if(value instanceof Node)td.append(value);else td.textContent=value;tr.append(td)}body.append(tr)}
-function renderPrediction(){const panel=$('prediction');panel.hidden=false;panel.replaceChildren();let title=document.createElement('h2');title.textContent='Race predictor';panel.append(title);try{if(!data||data.demo)throw Error('Load your workouts first. The supplied example is not sufficient for a prediction.');const calibration=calibrateRaces(data.rows||[],data.race_rows||[],$('end').value);const result=predictRaces(data.rows||[],$('end').value);const adjustedVDOT=result.vdot*(1+(calibration.factor??0));let summary=document.createElement('p');summary.textContent=`Raw VDOT: ${result.vdot.toFixed(2)} · Race Day Factor: ${calibration.factor===null?'unavailable':percent(calibration.factor)} (${calibration.count} races) · Adjusted VDOT: ${adjustedVDOT.toFixed(2)}`;panel.append(summary);let predictions=predictionTable(['Distance','Adjusted time','Adjusted pace']);for(let r of result.predictions){let seconds=timeForVDOT(r.distance,adjustedVDOT);predictionRow(predictions,[r.label,raceTime(seconds),fmt(seconds/(r.distance/1000))+'/km'])}let calibrationTitle=document.createElement('h3');calibrationTitle.textContent='Historical race calibration';panel.append(calibrationTitle);let explanation=document.createElement('p');explanation.className='note';explanation.textContent='Race Day Factor: use up to the latest five eligible races. With one to three, average all percentage adjustments (ideal-temperature race VDOT / predicted VDOT − 1); with four, exclude the lowest; with five, exclude the lowest two. Average the retained values equally. Predictions use only workouts starting before that race, and exclude the race activity itself. Recency is determined through the selected Through date, irrespective of chart filters; older races are shown for reference only. '+(calibration.factor===null?`No eligible races: no adjustment applied.`:'')+' This intentionally favours stronger race-day results and is not an unbiased estimate of typical performance. It is an in-sample calibration, not an out-of-sample accuracy estimate.';panel.append(explanation);let comparisons=predictionTable(['Race','Recorded VDOT','Ideal-temp VDOT','Temperature','Pre-race VDOT','Factor','Calibration','Workouts / exclusion']);for(let row of calibration.comparisons){let link=document.createElement('a');link.href='https://intervals.icu/activities/'+encodeURIComponent(row.race.id);link.target='_blank';link.rel='noopener';link.textContent=row.race.date.slice(0,10)+' · '+row.race.kind;let details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Show five workouts';details.append(summary);if(row.workouts){for(let w of row.workouts){let p=document.createElement('p'),a=document.createElement('a');a.href='https://intervals.icu/activities/'+encodeURIComponent(w.id);a.target='_blank';a.rel='noopener';a.textContent=w.date.slice(0,10)+' · '+w.kind+' · VDOT '+w.vdot.toFixed(2)+(w.excluded?' · excluded '+w.excluded:' · included');p.append(a);details.append(p)}}predictionRow(comparisons,[link,(row.race.observed_vdot??row.race.vdot).toFixed(2),row.race.vdot.toFixed(2),row.race.temperature==null?'Unavailable':row.race.temperature.toFixed(1)+'°C',row.predicted?.toFixed(2)??'—',row.factor===undefined?'—':percent(row.factor),row.calibrationStatus,row.reason||details])}let heading=document.createElement('h3');heading.textContent='Five latest workouts used';panel.append(heading);let source=predictionTable(['Date','Workout','Mean pace','Assumed race pace','VDOT','Included?']);for(let r of result.latest){let link=document.createElement('a');link.href='https://intervals.icu/activities/'+encodeURIComponent(r.id);link.target='_blank';link.rel='noopener';link.textContent=r.kind;predictionRow(source,[r.date.slice(0,10),link,fmt(r.pace)+'/km',r.kind==='subT 2k'?'Half marathon':(r.assumedDistance/1000)+'k',r.vdot.toFixed(2),r.excluded?'Excluded — '+r.excluded:'Yes'])}let note=document.createElement('p');note.className='note muted';note.textContent='Uses the five latest loaded sub-threshold workouts combined across types, on or before the Through date. Includes loaded history before the From date; legend toggles do not affect selection. Refresh workouts to include new sessions. Assumptions: subT 1k = 15k race pace; subT 2k = HM race pace; subT 3k = 30k race pace. Exact HM/marathon distances: 21.0975/42.195 km. Full precision is retained until display. Adjusted predictions multiply raw VDOT by (1 + Race Day Factor), then solve for race times. Race results are normalized for temperature before calibration, so forecasts target ideal conditions. Sub-threshold workout paces are not temperature-corrected. The calibration assumes your workout-to-race relationship remains stable.';panel.append(note)}catch(e){let message=document.createElement('p');message.textContent=e.message;panel.append(message)}};
-
-const subtNote=$('chartNote').textContent;
-function setMode(next){$('metricControl').hidden=!hasMetric(next);if(raceVisibility[mode])raceVisibility[mode]=kinds.slice(4).map((_,i)=>$('kind'+(i+4)).checked);if(raceVisibility[next])raceVisibility[next].forEach((checked,i)=>$('kind'+(i+4)).checked=checked);$('chartView').hidden=next==='predict';$('start').parentElement.hidden=next==='predict';$('demo').hidden=next==='predict';$('csv').hidden=next==='predict';$('prediction').hidden=true;windows[mode]=Number($('window').value)||windows[mode];mode=next;$('window').value=windows[mode];$('heading').textContent=mode==='easy'?'Easy run pace progression':'Sub-threshold pace progression';$('subtitle').textContent=mode==='easy'?'Moving time > 40 minutes · Average HR < 140 bpm · Whole-run averages':'One dot per workout. One trend per session type. Only WORK intervals.';$('chartNote').textContent=mode==='easy'?easyPaceNote:subtNote;$('quantityHeader').textContent=mode==='easy'?'Moving time':'Work reps';for(let [id,m]of [['subtTab','subt'],['easyTab','easy'],['raceTab','race'],['predictTab','predict']]){$(id).classList.toggle('primary',mode===m);$(id).setAttribute('aria-pressed',String(mode===m))}$('window').parentElement.hidden=mode==='race'||mode==='predict';$('valueHeader').textContent=mode==='race'?'Ideal-temp VDOT':'Mean pace';$('extraHeader').textContent=mode==='race'?'Temperature':'Rolling pace';if(mode==='race'){$('heading').textContent='Race performance · VDOT';$('subtitle').textContent='5k · 10k · 21.1k · 42.2k — recorded distance within 5%';$('quantityHeader').textContent='Elapsed time';$('chartNote').textContent='Dots = ideal-temperature-equivalent race VDOT (recorded VDOT and temperature are in hover). Light line = daily predicted VDOT using workouts and races strictly before that day. Race Day Factor uses up to the latest five eligible past races: average all for 1–3 races, drop the lowest for 4, or the lowest two for 5. With no prior eligible races, no adjustment is applied. Hover over dots or the line for equivalent paces and times. Higher is better. Race time is unchanged when distance is rounded. Hover for original distance, time and the activity link. Races must be marked as races in Intervals.icu or linked to a race event.'}if(mode==='predict'){$('heading').textContent='Race predictor';$('subtitle').textContent='Adjusted race times, Race Day Factor and the workouts behind your forecast.'}$('tooltip').style.display='none';$('detail').textContent='Select a workout to inspect it.';draw()}
-
-const positiveNumber=v=>typeof v==='number'&&Number.isFinite(v)&&v>0;
-function comparisonStats(workout){const reps=(workout?.intervals||[]).slice(1);if(!reps.length)return null;const mean=key=>reps.every(r=>positiveNumber(r[key]))?reps.reduce((sum,r)=>sum+r[key],0)/reps.length:null;const pace=mean('pace'),hr=mean('hr');return {count:reps.length,pace,hr,maxHr:reps.every(r=>positiveNumber(r.max_hr))?Math.max(...reps.map(r=>r.max_hr)):null,seconds:reps.every(r=>positiveNumber(r.seconds))?reps.reduce((sum,r)=>sum+r.seconds,0):null,efficiency:PaceData.hrEfficiency(pace,hr)}}
-$('subtTab').onclick=()=>setMode('subt');$('easyTab').onclick=()=>setMode('easy');$('raceTab').onclick=()=>setMode('race');$('predictTab').onclick=()=>setMode('predict');
-for(let id of ['start','end','window'])$(id).onchange=()=>{$('prediction').hidden=true;draw()};let previousPlotWidth=0;
-if(typeof ResizeObserver!=='undefined') new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(width>0&&width!==previousPlotWidth){previousPlotWidth=width;if(mode!=='predict')draw();}}).observe($('plot'));
-if ($('sync')) $('sync').onclick=async()=>{
-  const key=$('key').value.trim(), button=$('sync');
-  if(!key){$('status').textContent='Enter your API key first.';return;}
-  button.disabled=true;$('status').textContent='Fetching activities and WORK intervals…';
-  try {
-    const overrides=new Map();
-    for(const line of $('overrides').value.split('\n').map(x=>x.trim()).filter(Boolean)) {
-      const m=/^(i\d+)\s*[:=]\s*sub\s*t\s*([123])\s*k$/i.exec(line);
-      if(!m) throw Error('Use one override per line, for example i123: subT 2k.');
-      overrides.set(m[1],'subT '+m[2]+'k');
+function predictionHistory(rows, races, start, end) {
+  const history = [];
+  if (rows.length < 5 || start > end) return history;
+  const comparison = calibrateRaces(rows, races, end).comparisons.filter((r) => r.factor !== undefined); // A forecast changes only on the day after a workout or a race.
+  const changes = new Set([...rows, ...races].map((r) => r.date.slice(0, 10)));
+  let previous = null;
+  for (let day = Date.parse(start); day <= Date.parse(end); day += chartDay) {
+    const date = new Date(day).toISOString().slice(0, 10);
+    if (day === Date.parse(start) || changes.has(new Date(day - chartDay).toISOString().slice(0, 10))) {
+      const priorRows = rows.filter((r) => r.date.slice(0, 10) < date);
+      try {
+        const raw = predictRaces(priorRows, date).vdot;
+        const latest = comparison
+          .filter((r) => r.race.date.slice(0, 10) < date)
+          .sort((a, b) => b.race.date.localeCompare(a.race.date) || b.race.id.localeCompare(a.race.id))
+          .slice(0, 5);
+        const calibrated = latest.length > 0;
+        const kept = [...latest].sort((a, b) => a.factor - b.factor).slice(Math.max(0, latest.length - 3));
+        const factor = calibrated ? kept.reduce((sum, r) => sum + r.factor, 0) / kept.length : 0;
+        previous = { vdot: raw * (1 + factor), factor, calibrated, prediction: true };
+      } catch {
+        previous = null;
+      }
     }
-    data=await PaceData.load(key,$('athlete').value.trim(),$('start').value,$('end').value,{overrides,includePrior:$('includePrior').checked,progress:message=>$('status').textContent=message});
-    selected=null;$('detail').textContent='Select a workout to inspect its intervals.';update();
-  } catch(e){$('status').textContent=e.message;} finally{button.disabled=false;}
+    if (previous) history.push({ ...previous, date: date + 'T00:00:00' });
+  }
+  return history;
+}
+
+function predictionTable(headings) {
+  let wrap = document.createElement('div');
+  wrap.className = 'scroll';
+  let table = document.createElement('table'),
+    thead = document.createElement('thead'),
+    tr = document.createElement('tr'),
+    tbody = document.createElement('tbody');
+  for (let heading of headings) {
+    let th = document.createElement('th');
+    th.textContent = heading;
+    tr.append(th);
+  }
+  thead.append(tr);
+  table.append(thead, tbody);
+  wrap.append(table);
+  $('prediction').append(wrap);
+  return tbody;
+}
+function predictionRow(body, values) {
+  let tr = document.createElement('tr');
+  for (let value of values) {
+    let td = document.createElement('td');
+    if (value instanceof Node) td.append(value);
+    else td.textContent = value;
+    tr.append(td);
+  }
+  body.append(tr);
+}
+function renderPrediction() {
+  const panel = $('prediction');
+  panel.hidden = false;
+  panel.replaceChildren();
+  try {
+    if (!data) throw Error('Load your workouts or view the example to see predicted race times.');
+    const calibration = calibrateRaces(data.rows || [], data.race_rows || [], $('end').value);
+    const result = predictRaces(data.rows || [], $('end').value);
+    const adjustedVDOT = result.vdot * (1 + (calibration.factor ?? 0));
+    let summary = document.createElement('p');
+    summary.textContent = `Raw VDOT: ${result.vdot.toFixed(2)} · Race Day Factor: ${calibration.factor === null ? 'unavailable' : percent(calibration.factor)} (${calibration.count} races) · Adjusted VDOT: ${adjustedVDOT.toFixed(2)}`;
+    panel.append(summary);
+    let predictions = predictionTable(['Distance', 'Adjusted time', 'Adjusted pace']);
+    for (let r of result.predictions) {
+      let seconds = timeForVDOT(r.distance, adjustedVDOT);
+      predictionRow(predictions, [r.label, raceTime(seconds), fmt(seconds / (r.distance / 1000)) + '/km']);
+    }
+    let calibrationTitle = document.createElement('h3');
+    calibrationTitle.textContent = 'Historical race calibration';
+    panel.append(calibrationTitle);
+    let explanation = document.createElement('p');
+    explanation.className = 'note';
+    explanation.textContent =
+      'Race Day Factor: use up to the latest five eligible races. With one to three, average all percentage adjustments (ideal-temperature race VDOT / predicted VDOT − 1); with four, exclude the lowest; with five, exclude the lowest two. Average the retained values equally. Predictions use only workouts starting before that race, and exclude the race activity itself. Recency is determined through the selected Through date, irrespective of chart filters; older races are shown for reference only. ' +
+      (calibration.factor === null ? `No eligible races: no adjustment applied.` : '') +
+      ' This intentionally favours stronger race-day results and is not an unbiased estimate of typical performance. It is an in-sample calibration, not an out-of-sample accuracy estimate.';
+    panel.append(explanation);
+    let comparisons = predictionTable([
+      'Race',
+      'Recorded VDOT',
+      'Ideal-temp VDOT',
+      'Temperature',
+      'Pre-race VDOT',
+      'Factor',
+      'Calibration',
+      'Workouts / exclusion'
+    ]);
+    for (let row of calibration.comparisons) {
+      let link = document.createElement(data?.demo ? 'span' : 'a');
+      link.href = 'https://intervals.icu/activities/' + encodeURIComponent(row.race.id);
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = row.race.date.slice(0, 10) + ' · ' + row.race.kind;
+      let details = document.createElement('details'),
+        summary = document.createElement('summary');
+      summary.textContent = 'Show five workouts';
+      details.append(summary);
+      if (row.workouts) {
+        for (let w of row.workouts) {
+          let p = document.createElement('p'),
+            a = document.createElement(data?.demo ? 'span' : 'a');
+          a.href = 'https://intervals.icu/activities/' + encodeURIComponent(w.id);
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.textContent =
+            w.date.slice(0, 10) +
+            ' · ' +
+            w.kind +
+            ' · VDOT ' +
+            w.vdot.toFixed(2) +
+            (w.excluded ? ' · excluded ' + w.excluded : ' · included');
+          p.append(a);
+          details.append(p);
+        }
+      }
+      predictionRow(comparisons, [
+        link,
+        (row.race.observed_vdot ?? row.race.vdot).toFixed(2),
+        row.race.vdot.toFixed(2),
+        row.race.temperature == null ? 'Unavailable' : row.race.temperature.toFixed(1) + '°C',
+        row.predicted?.toFixed(2) ?? '—',
+        row.factor === undefined ? '—' : percent(row.factor),
+        row.calibrationStatus,
+        row.reason || details
+      ]);
+    }
+    let heading = document.createElement('h3');
+    heading.textContent = 'Five latest workouts used';
+    panel.append(heading);
+    let source = predictionTable(['Date', 'Workout', 'Mean pace', 'Assumed race pace', 'VDOT', 'Included?']);
+    for (let r of result.latest) {
+      let link = document.createElement(data?.demo ? 'span' : 'a');
+      link.href = 'https://intervals.icu/activities/' + encodeURIComponent(r.id);
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = r.kind;
+      predictionRow(source, [
+        r.date.slice(0, 10),
+        link,
+        fmt(r.pace) + '/km',
+        r.kind === 'subT 2k' ? 'Half marathon' : r.assumedDistance / 1000 + 'k',
+        r.vdot.toFixed(2),
+        r.excluded ? 'Excluded — ' + r.excluded : 'Yes'
+      ]);
+    }
+    let note = document.createElement('p');
+    note.className = 'note muted';
+    note.textContent =
+      'Uses the five latest loaded sub-threshold workouts combined across types, on or before the Through date. Includes loaded history before the From date; legend toggles do not affect selection. Refresh workouts to include new sessions. Assumptions: subT 1k = 15k race pace; subT 2k = HM race pace; subT 3k = 30k race pace. Exact HM/marathon distances: 21.0975/42.195 km. Full precision is retained until display. Adjusted predictions multiply raw VDOT by (1 + Race Day Factor), then solve for race times. Race results are normalized for temperature before calibration, so forecasts target ideal conditions. Sub-threshold workout paces are not temperature-corrected. The calibration assumes your workout-to-race relationship remains stable.';
+    panel.append(note);
+  } catch (e) {
+    let message = document.createElement('p');
+    message.textContent = e.message;
+    panel.append(message);
+  }
+}
+
+const subtNote = $('chartNote').textContent;
+function setMode(next) {
+  $('metricControl').hidden = !hasMetric(next);
+  if (raceVisibility[mode]) raceVisibility[mode] = kinds.slice(4).map((_, i) => $('kind' + (i + 4)).checked);
+  if (raceVisibility[next]) raceVisibility[next].forEach((checked, i) => ($('kind' + (i + 4)).checked = checked));
+  $('chartView').hidden = next === 'predict';
+  $('csv').hidden = next === 'predict';
+  $('prediction').hidden = true;
+  windows[mode] = Number($('window').value) || windows[mode];
+  mode = next;
+  $('window').value = windows[mode];
+  $('chartNote').textContent = mode === 'easy' ? easyPaceNote : subtNote;
+  $('quantityHeader').textContent = mode === 'easy' ? 'Moving time' : 'Work reps';
+  for (let [id, m] of [
+    ['subtTab', 'subt'],
+    ['easyTab', 'easy'],
+    ['raceTab', 'race'],
+    ['predictTab', 'predict']
+  ]) {
+    $(id).classList.toggle('primary', mode === m);
+    $(id).setAttribute('aria-pressed', String(mode === m));
+  }
+  $('window').parentElement.hidden = mode === 'race' || mode === 'predict';
+  $('valueHeader').textContent = mode === 'race' ? 'Ideal-temp VDOT' : 'Mean pace';
+  $('extraHeader').textContent = mode === 'race' ? 'Temperature' : 'Rolling pace';
+  if (mode === 'race') {
+    $('quantityHeader').textContent = 'Elapsed time';
+    $('chartNote').textContent =
+      'Dots = ideal-temperature-equivalent race VDOT (recorded VDOT and temperature are in hover). Light line = daily predicted VDOT using workouts and races strictly before that day. Race Day Factor uses up to the latest five eligible past races: average all for 1–3 races, drop the lowest for 4, or the lowest two for 5. With no prior eligible races, no adjustment is applied. Hover over dots or the line for equivalent paces and times. Higher is better. Race time is unchanged when distance is rounded. Hover for original distance, time and the activity link. Races must be marked as races in Intervals.icu or linked to a race event.';
+  }
+  resetInspection();
+  draw();
+}
+
+const positiveNumber = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+function comparisonStats(workout) {
+  const reps = (workout?.intervals || []).slice(1);
+  if (!reps.length) return null;
+  const mean = (key) =>
+    reps.every((r) => positiveNumber(r[key])) ? reps.reduce((sum, r) => sum + r[key], 0) / reps.length : null;
+  const pace = mean('pace'),
+    hr = mean('hr');
+  return {
+    count: reps.length,
+    pace,
+    hr,
+    maxHr: reps.every((r) => positiveNumber(r.max_hr)) ? Math.max(...reps.map((r) => r.max_hr)) : null,
+    seconds: reps.every((r) => positiveNumber(r.seconds)) ? reps.reduce((sum, r) => sum + r.seconds, 0) : null,
+    efficiency: PaceData.hrEfficiency(pace, hr)
+  };
+}
+$('subtTab').onclick = () => setMode('subt');
+$('easyTab').onclick = () => setMode('easy');
+$('raceTab').onclick = () => setMode('race');
+$('predictTab').onclick = () => setMode('predict');
+if ($('source')) $('source').onclick = () => showSource($('connection').hidden);
+for (const button of $('range').children)
+  button.onclick = () => {
+    $('start').value = filterStart(Number(button.dataset.months));
+    $('end').value = data.end;
+    resetInspection();
+    draw();
+  };
+for (const id of ['start', 'end', 'window', 'spread', 'overlay', 'metric'])
+  $(id).onchange = () => {
+    if (
+      data &&
+      ['start', 'end'].includes(id) &&
+      ($('start').value < (data.historyStart || data.start) || $('end').value > data.end)
+    )
+      showSource(true);
+    if (id === 'overlay' && $('overlay').checked && !kinds.slice(4).some((_, i) => $('kind' + (i + 4)).checked)) {
+      for (let i = 4; i < kinds.length; i++) $('kind' + i).checked = true;
+    }
+    if (id === 'window')
+      $('window').value = Math.min(30, Math.max(1, Math.round(Number($('window').value) || windows[mode])));
+    resetInspection();
+    draw();
+  };
+let previousPlotWidth = 0;
+if (typeof ResizeObserver !== 'undefined')
+  new ResizeObserver((entries) => {
+    const width = Math.round(entries[0].contentRect.width);
+    if (width > 0 && width !== previousPlotWidth) {
+      previousPlotWidth = width;
+      if (mode !== 'predict') draw();
+    }
+  }).observe($('plot'));
+if ($('credentials'))
+  $('credentials').onsubmit = async (event) => {
+    event.preventDefault();
+    if ($('sync').disabled) return;
+    const key = $('key').value.trim(),
+      status = $('status');
+    status.toggleAttribute('data-alert', true);
+    if (!key) {
+      status.textContent = 'Enter your API key first.';
+      return;
+    }
+    if (!dateRangeValid()) {
+      status.textContent = 'Check your dates before loading.';
+      return;
+    }
+    const controls = [
+      'sync',
+      'athlete',
+      'key',
+      'demo',
+      'includePrior',
+      'overrides',
+      'source',
+      'start',
+      'end',
+      'export'
+    ];
+    const busy = (value) => {
+      for (const id of controls) $(id).disabled = value;
+      $('range').inert = value;
+      $('connection').setAttribute('aria-busy', String(value));
+    };
+    busy(true);
+    status.toggleAttribute('data-alert', false);
+    status.textContent = 'Fetching activities and WORK intervals…';
+    try {
+      const overrides = new Map();
+      for (const line of $('overrides')
+        .value.split('\n')
+        .map((x) => x.trim())
+        .filter(Boolean)) {
+        const m = /^(i\d+)\s*[:=]\s*sub\s*t\s*([123])\s*k$/i.exec(line);
+        if (!m) throw Error('Use one override per line, for example i123: subT 2k.');
+        overrides.set(m[1], 'subT ' + m[2] + 'k');
+      }
+      data = await PaceData.load(key, $('athlete').value.trim(), $('start').value, $('end').value, {
+        overrides,
+        includePrior: $('includePrior').checked,
+        progress: (message) => (status.textContent = message)
+      });
+      showSource(data.incomplete);
+      update();
+    } catch (e) {
+      status.toggleAttribute('data-alert', true);
+      status.textContent =
+        e.message + (data ? ' Previous data kept (' + data.start + ' – ' + data.end + ').' : '');
+    } finally {
+      busy(false);
+    }
+  };
+if ($('demo'))
+  $('demo').onclick = () => {
+    // Keep examples deterministic, local and clearly separated from the athlete's data.
+    const end = iso(today),
+      start = iso(lastYear),
+      rows = [],
+      easy_rows = [],
+      race_rows = [];
+    for (let i = 0; i < 54; i++) {
+      const date =
+        new Date(Date.parse(start) + (i * 6 + Math.floor(i / 3) * 2 + 2) * chartDay).toISOString().slice(0, 10) +
+        'T09:00:00';
+      const kind = kinds[i % 3],
+        pace = 250 + 8 * (i % 3) - 0.42 * i + 4 * Math.sin(i * 1.87) + 2 * Math.cos(i);
+      const intervals = [-3, 1, 4, -2, 0].map((delta, j) => ({
+        pace: pace + delta,
+        seconds: 360,
+        hr: 148 + j + (i % 4)
+      }));
+      rows.push({ id: 'demo' + i, name: 'Example · ' + kind, kind, date, pace, intervals });
+      easy_rows.push({
+        id: 'easy' + i,
+        name: 'Example easy run',
+        kind: 'Easy runs',
+        date,
+        pace: pace + 59 + 7 * Math.sin(i),
+        seconds: 2700,
+        hr: 125 + (i % 8),
+        intervals: []
+      });
+      if (i % 9 === 8)
+        race_rows.push(
+          PaceData.race(
+            {
+              id: 'race' + i,
+              name: 'Example race',
+              type: 'Run',
+              race: true,
+              distance: i % 2 ? 10000 : 5000,
+              elapsed_time: Math.round((pace - 14) * (i % 2 ? 10 : 5)),
+              start_date_local: date
+            },
+            new Map()
+          )
+        );
+    }
+    $('start').value = start;
+    $('end').value = end;
+    data = { demo: true, rows, easy_rows, race_rows, start, end, warnings: [] };
+    showSource(false);
+    update();
+  };
+function save(name, text, type) {
+  let url = URL.createObjectURL(new Blob([text], { type })),
+    a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('csv').onclick = () => {
+  let a = visible();
+  if (!a.length) return;
+  if (isEfficiency()) {
+    const easy = mode === 'easy';
+    save(
+      mode + '_hr_efficiency.csv',
+      [
+        [
+          'date',
+          'activity_id',
+          'type',
+          easy ? 'moving_seconds' : 'reps_used',
+          'mean_pace_sec_km',
+          'mean_hr_bpm',
+          'efficiency_m_per_beat',
+          'rolling_efficiency'
+        ],
+        ...a.map((r) => [
+          r.date,
+          r.id,
+          r.kind,
+          easy ? r.seconds : r.efficiencyStats.count,
+          r.efficiencyStats.pace,
+          r.efficiencyStats.hr,
+          r.efficiency,
+          r.rolling
+        ])
+      ]
+        .map((r) => r.join(','))
+        .join('\n'),
+      'text/csv'
+    );
+    return;
+  }
+  if (mode === 'race') {
+    save(
+      'race_vdot.csv',
+      [
+        [
+          'date',
+          'activity_id',
+          'race_distance_m',
+          'recorded_distance_m',
+          'elapsed_seconds',
+          'ideal_seconds',
+          'temperature_c',
+          'heat_penalty_fraction',
+          'recorded_vdot',
+          'ideal_vdot'
+        ],
+        ...a.map((r) => [
+          r.date,
+          r.id,
+          r.race_distance,
+          r.recorded_distance,
+          r.seconds,
+          r.ideal_seconds,
+          r.temperature,
+          r.heat_penalty,
+          r.observed_vdot,
+          r.vdot
+        ])
+      ]
+        .map((r) => r.join(','))
+        .join('\n'),
+      'text/csv'
+    );
+    return;
+  }
+  let quote = (v) => '"' + String(v ?? '').replaceAll('"', '""') + '"';
+  save(
+    mode + '_workout_paces.csv',
+    [
+      [
+        'date',
+        'activity_id',
+        'type',
+        'work_reps',
+        'mean_sec_per_km',
+        'rolling_sec_per_km',
+        'interval_paces_sec_per_km',
+        'moving_seconds',
+        'average_hr'
+      ],
+      ...a.map((r) => [
+        r.date,
+        r.id,
+        r.kind,
+        r.intervals.length,
+        r.pace,
+        r.rolling,
+        r.intervals.map((i) => i.pace).join(';'),
+        r.seconds,
+        r.hr
+      ])
+    ]
+      .map((r) => r.map(quote).join(','))
+      .join('\n'),
+    'text/csv'
+  );
 };
-$('demo').onclick=()=>{const date=$('end').value||iso(today);data={demo:true,rows:[{id:'demo',name:'Synthetic workout: 5 × 6 minutes',kind:'subT 2k',date:date+'T12:00:00',pace:240,intervals:[238,239,240,241,242].map((pace,i)=>({pace,seconds:360,hr:150+i}))}],easy_rows:[{id:'demo-easy',name:'Synthetic easy run',kind:'Easy runs',date:date+'T10:00:00',pace:300,seconds:2700,hr:125,intervals:[]}],warnings:['Synthetic example only; no activity was downloaded.']};update()};
-function save(name,text,type){let url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-$('csv').onclick=()=>{let a=visible();if(!a.length)return;if(isEfficiency()){const easy=mode==='easy';save(mode+'_hr_efficiency.csv',[['date','activity_id','type',easy?'moving_seconds':'reps_used','mean_pace_sec_km','mean_hr_bpm','efficiency_m_per_beat','rolling_efficiency'],...a.map(r=>[r.date,r.id,r.kind,easy?r.seconds:r.efficiencyStats.count,r.efficiencyStats.pace,r.efficiencyStats.hr,r.efficiency,r.rolling])].map(r=>r.join(',')).join('\n'),'text/csv');return}if(mode==='race'){save('race_vdot.csv',[['date','activity_id','race_distance_m','recorded_distance_m','elapsed_seconds','ideal_seconds','temperature_c','heat_penalty_fraction','recorded_vdot','ideal_vdot'],...a.map(r=>[r.date,r.id,r.race_distance,r.recorded_distance,r.seconds,r.ideal_seconds,r.temperature,r.heat_penalty,r.observed_vdot,r.vdot])].map(r=>r.join(',')).join('\n'),'text/csv');return}let quote=v=>'"'+String(v??'').replaceAll('"','""')+'"';save(mode+'_workout_paces.csv',[['date','activity_id','type','work_reps','mean_sec_per_km','rolling_sec_per_km','interval_paces_sec_per_km','moving_seconds','average_hr'],...a.map(r=>[r.date,r.id,r.kind,r.intervals.length,r.pace,r.rolling,r.intervals.map(i=>i.pace).join(';'),r.seconds,r.hr])].map(r=>r.map(quote).join(',')).join('\n'),'text/csv')};
-$('export').onclick=()=>{if(!data){$('status').textContent='Load data before exporting.';return}let doc=document.documentElement.cloneNode(true);if(doc.querySelector('#key')){doc.querySelector('#key').value='';doc.querySelector('#key').removeAttribute('value')}doc.querySelector('#connection')?.remove();doc.querySelector('#initial').textContent=JSON.stringify({...data,start:$('start').value,end:$('end').value}).replaceAll('<','\\u003c');doc.querySelector('#heading').textContent='Sub-threshold pace progression';doc.querySelector('#subtitle').textContent='One dot per workout. One trend per session type. Only WORK intervals.';doc.querySelector('#chartNote').textContent=subtNote;doc.querySelector('#quantityHeader').textContent='Work reps';doc.querySelector('#window').setAttribute('value','5');doc.querySelector('#window').parentElement.hidden=false;doc.querySelector('#valueHeader').textContent='Mean pace';doc.querySelector('#extraHeader').textContent='Rolling pace';doc.querySelector('#raceTab').classList.remove('primary');doc.querySelector('#raceTab').setAttribute('aria-pressed','false');doc.querySelector('#subtTab').classList.add('primary');doc.querySelector('#subtTab').setAttribute('aria-pressed','true');doc.querySelector('#easyTab').classList.remove('primary');doc.querySelector('#easyTab').setAttribute('aria-pressed','false');doc.querySelector('#predictTab').classList.remove('primary');doc.querySelector('#predictTab').setAttribute('aria-pressed','false');doc.querySelector('#metricControl').hidden=false;for(let o of doc.querySelector('#metric').options)o.selected=o.value==='pace';doc.querySelector('#chartView').hidden=false;doc.querySelector('#start').parentElement.hidden=false;doc.querySelector('#demo').hidden=false;doc.querySelector('#csv').hidden=false;doc.querySelector('#prediction').hidden=true;doc.querySelector('#prediction').replaceChildren();doc.querySelector('#legend').replaceChildren();doc.querySelector('#chart').replaceChildren();doc.querySelector('#rows').replaceChildren();doc.querySelector('#coverageRows').replaceChildren();doc.querySelector('#detail').replaceChildren();doc.querySelector('#tooltip').style.display='none';doc.querySelector('#tooltip').replaceChildren();save('subt_pace_snapshot.html','<!doctype html>'+doc.outerHTML,'text/html')};
+$('export').onclick = () => {
+  if (!data) {
+    $('status').textContent = 'Load data before exporting.';
+    return;
+  }
+  let doc = document.documentElement.cloneNode(true);
+  doc.querySelector('#source')?.remove();
+  if (doc.querySelector('#key')) {
+    doc.querySelector('#key').value = '';
+    doc.querySelector('#key').removeAttribute('value');
+  }
+  doc.querySelector('#connection')?.remove();
+  doc.querySelector('#initial').textContent = JSON.stringify({
+    ...data,
+    viewStart: $('start').value,
+    viewEnd: $('end').value
+  }).replaceAll('<', '\\u003c');
+  doc.querySelector('#heading').textContent = 'Pace progression';
+  doc.querySelector('#subtitle').textContent = 'Sub-threshold sessions · WORK intervals only';
+  doc.querySelector('#chartNote').textContent = subtNote;
+  doc.querySelector('#quantityHeader').textContent = 'Work reps';
+  doc.querySelector('#window').setAttribute('value', '5');
+  doc.querySelector('#window').parentElement.hidden = false;
+  doc.querySelector('#valueHeader').textContent = 'Mean pace';
+  doc.querySelector('#extraHeader').textContent = 'Rolling pace';
+  doc.querySelector('#raceTab').classList.remove('primary');
+  doc.querySelector('#raceTab').setAttribute('aria-pressed', 'false');
+  doc.querySelector('#subtTab').classList.add('primary');
+  doc.querySelector('#subtTab').setAttribute('aria-pressed', 'true');
+  doc.querySelector('#easyTab').classList.remove('primary');
+  doc.querySelector('#easyTab').setAttribute('aria-pressed', 'false');
+  doc.querySelector('#predictTab').classList.remove('primary');
+  doc.querySelector('#predictTab').setAttribute('aria-pressed', 'false');
+  doc.querySelector('#metricControl').hidden = false;
+  for (let o of doc.querySelector('#metric').options) o.selected = o.value === 'pace';
+  doc.querySelector('#chartView').hidden = false;
+  doc.querySelector('#start').parentElement.hidden = false;
+  doc.querySelector('#csv').hidden = false;
+  doc.querySelector('#prediction').hidden = true;
+  doc.querySelector('#prediction').replaceChildren();
+  doc.querySelector('#legend').replaceChildren();
+  doc.querySelector('#chart').replaceChildren();
+  doc.querySelector('#rows').replaceChildren();
+  doc.querySelector('#coverageRows').replaceChildren();
+  doc.querySelector('#detail').replaceChildren();
+  doc.querySelector('#tooltip').style.display = 'none';
+  doc.querySelector('#tooltip').replaceChildren();
+  save('subt_pace_snapshot.html', '<!doctype html>' + doc.outerHTML, 'text/html');
+};
 update();
 
 </script></body></html>
